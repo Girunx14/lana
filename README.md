@@ -1,13 +1,13 @@
 # lana
 
 App personal de finanzas para controlar gastos y salir de deudas. Un solo usuario,
-en celular y PC, con ingresos variables (mensuales, quincenales o irregulares).
+en celular (Android e iOS), con ingresos variables (mensuales, quincenales o irregulares).
 
 ## Estructura
 
 | Carpeta       | Qué hay                                                          |
 |---------------|------------------------------------------------------------------|
-| `app/`        | Flutter (Android, iOS y Windows). Offline-first con drift/SQLite. |
+| `app/`        | Flutter, solo móvil (Android e iOS). Offline-first con drift/SQLite. |
 | `api/`        | Bun + Hono + Drizzle + PostgreSQL. **Fase 2, por ahora vacía.**   |
 | `docs/`       | Arquitectura, decisiones y pendientes.                            |
 | `EJECUTOR.md` | Reglas permanentes para el agente ejecutor.                       |
@@ -18,7 +18,7 @@ en celular y PC, con ingresos variables (mensuales, quincenales o irregulares).
 flutter pub get
 flutter analyze
 flutter test
-flutter run -d windows   # o un dispositivo Android
+flutter run              # con un dispositivo Android o iOS conectado
 ```
 
 ## Documentación

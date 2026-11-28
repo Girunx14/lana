@@ -6,7 +6,9 @@ Cosmoflow y revisa tu trabajo. Tú implementas. Estas reglas aplican a TODAS las
 ## Antes de empezar
 
 1. Lee este archivo completo.
-2. En Cosmoflow, busca el proyecto **"lana"** (saca su id con `listar_proyectos`; no lo inventes).
+2. En Cosmoflow, el proyecto **"lana"** vive en la organización **"Personal"**. Saca el id
+   de la organización con `listar_organizaciones` y el del proyecto con `listar_proyectos`;
+   no los inventes. Los tags son de esa organización (`listar_tags` con su `organizacionId`).
 3. Toma **UNA sola tarea**: la de **número más bajo** del proyecto "lana" que tenga el
    tag **`para-gemini`**. El número está al inicio del título (`001 · ...`, `002-b · ...`).
 4. Lee la tarea completa con `obtener_tarea`: descripción, subtareas y comentarios.

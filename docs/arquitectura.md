@@ -20,6 +20,21 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
 9. **Stack de la app:** Riverpod, go_router, drift, flutter_local_notifications.
    Cualquier otra dependencia requiere aprobación.
 
+## Decisiones aprobadas (2026-11-28)
+
+- **Solo móvil:** Android e iOS. Sin escritorio ni web.
+- **Dependencias aprobadas además del stack:** `drift_flutter`, `drift_dev`, `build_runner`,
+  `uuid`, `intl`, `timezone`.
+- **Quincena:** el ingreso quincenal cae el **día 15 y el último día del mes**
+  (no cada 14 días).
+- **Tarjeta de crédito:** es una cuenta ligada a una deuda; gastar con la tarjeta
+  aumenta el saldo de esa deuda.
+- **Libre hasta tu próximo ingreso** = lo asignado a "gasto libre" del último ingreso
+  recibido − lo gastado desde ese ingreso (sin contar pagos de compromisos ya asignados).
+- **Puedes gastar al día** = libre ÷ días que faltan para el próximo ingreso,
+  **contando hoy**.
+- **Ingreso irregular sin próxima fecha:** se usa un horizonte de **15 días**.
+
 ## Fases
 
 - **Fase 1 (actual):** solo app local, sin backend.

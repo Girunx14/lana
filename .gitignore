@@ -1,0 +1,19 @@
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+*.swp
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Node / Bun (api/)
+node_modules/
+dist/
+
+# Claude Code local
+.claude/settings.local.json

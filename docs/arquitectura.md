@@ -1,0 +1,67 @@
+# Arquitectura de lana
+
+## Decisiones fijas
+
+Estas decisiones no se cambian sin aprobación explícita del dueño del proyecto.
+
+1. **Dinero siempre en centavos como entero.** `int` en Dart, `bigint` en Postgres.
+   Nunca `double` para montos. `$1,234.56` se guarda como `123456`.
+2. **IDs: UUID generados en la app**, no en el servidor.
+3. **Todas las tablas llevan `created_at`, `updated_at` y `deleted_at`** (borrado lógico).
+   Nada se borra físicamente; se marca `deleted_at`. Esto prepara la sincronización.
+4. **Offline-first:** la app lee y escribe siempre en su base local (drift/SQLite).
+5. **El presupuesto va por cada ingreso**, no por mes ni por quincena. Cuando entra
+   dinero se reparte en asignaciones ligadas a ese ingreso, cubriendo primero lo que
+   vence antes del siguiente ingreso esperado.
+6. **Número principal de la app:** "libre hasta tu próximo ingreso" y
+   "puedes gastar al día".
+7. **Los reportes sí van por mes de calendario.**
+8. **Los cálculos financieros viven en la app (Dart)**, no en la API.
+9. **Stack de la app:** Riverpod, go_router, drift, flutter_local_notifications.
+   Cualquier otra dependencia requiere aprobación.
+
+## Fases
+
+- **Fase 1 (actual):** solo app local, sin backend.
+- **Fase 2:** API (Bun + Hono + Drizzle + PostgreSQL), auth y sincronización.
+- **Fase 3:** plan de deudas (avalancha vs bola de nieve), reportes, importar CSV.
+
+## Capas de la app (`app/lib/`)
+
+```
+lib/
+  domain/     → lógica pura en Dart: dinero, fechas, reparto, cálculos.
+                Sin Flutter, sin drift. 100% cubierta por tests unitarios.
+  data/       → drift: tablas, DAOs, repositorios.
+  features/   → pantallas por funcionalidad (widgets + providers de Riverpod).
+  core/       → router (go_router), tema, utilidades compartidas.
+```
+
+Regla: `domain/` no importa nada de `data/` ni de `features/`. La lógica de dinero y
+fechas se escribe ahí como funciones puras para poder probarla sin base de datos.
+
+## Conceptos del dominio
+
+- **Cuenta:** efectivo, débito o tarjeta de crédito.
+- **Categoría:** clasificación de gastos.
+- **Gasto (movimiento):** monto, cuenta, categoría, fecha, nota opcional.
+- **Deuda:** saldo, tasa anual, pago mínimo, día de corte, día límite de pago.
+- **Gasto fijo:** monto y día de pago (renta, internet, etc.).
+- **Ingreso programado:** monto estimado, frecuencia (mensual / quincenal / irregular),
+  próxima fecha esperada.
+- **Ingreso recibido:** dinero que de verdad entró; se reparte en asignaciones.
+- **Asignación:** parte de un ingreso recibido destinada a un compromiso
+  (gasto fijo, pago de deuda) o a gasto libre.
+
+### Cálculos principales
+
+- **Libre hasta tu próximo ingreso** = dinero disponible − compromisos que vencen antes
+  de la próxima fecha de ingreso esperada.
+- **Puedes gastar al día** = libre ÷ días que faltan para el próximo ingreso.
+- Las fórmulas exactas y sus casos borde se definen en los tests de `app/test/domain/`.
+
+## Fechas
+
+- Se guardan sin zona horaria como fecha local del usuario.
+- Días de pago mayores al último día del mes (ej. día 31 en febrero) se recorren al
+  último día del mes.

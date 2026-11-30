@@ -96,6 +96,24 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
   vencimiento. Un vencimiento anterior que no se pagó no se vuelve a pedir (pendiente
   para una fase posterior).
 
+### Pantallas
+
+- **Navegación:** barra inferior con 4 secciones: Inicio, Movimientos, Compromisos y
+  Cuentas. El gasto rápido abre en pantalla completa desde el botón `+` de Inicio.
+- **Inicio:** "Libre hasta tu próximo ingreso" (en rojo y con "Te pasaste $X" si es
+  negativo), "Puedes gastar al día", los días que faltan y "Esperando tu ingreso" cuando
+  aplica.
+- **Gasto rápido:** monto, cuenta (la primera por defecto), categoría opcional y nota.
+  La fecha es hoy. Si pagas con tarjeta y el libre es ≤ 0, avisa sin bloquear.
+- **Primer uso:** un asistente de 3 pasos (cuentas y tarjetas → fuentes de ingreso →
+  gastos fijos y deudas) que termina registrando el ingreso más reciente.
+- **Registrar ingreso:** muestra el reparto propuesto y permite **editar los montos**
+  antes de guardar. Lo que se quita o agrega se ajusta en el libre.
+- **Recordatorios:** 3 días antes, 1 día antes y el mismo día de cada vencimiento, más un
+  recordatorio diario en la noche para registrar los gastos.
+- **Pruebas:** `databaseProvider` y `relojProvider` se sobrescriben en los tests (base en
+  memoria y fecha fija). `test/features/lana_de_prueba.dart` levanta la app completa.
+
 ## Fases
 
 - **Fase 1 (actual):** solo app local, sin backend.

@@ -146,6 +146,52 @@ void main() {
       },
     );
 
+    test('ingresosEsperados: omite fechas hasta el día del último ingreso registrado', () async {
+      await repo.crearFuenteIngreso(
+        nombre: 'Sueldo',
+        frecuencia: FrecuenciaIngreso.quincenal,
+      );
+      await repo.crearFuenteIngreso(
+        nombre: 'Ventas',
+        frecuencia: FrecuenciaIngreso.irregular,
+        proximaFecha: DateTime(2026, 11, 30),
+      );
+      // Ya llegó el de hoy (30 nov, quincena): no hay que esperarlo.
+      await repo.registrarIngreso(
+        monto: 500000,
+        fecha: DateTime(2026, 11, 30, 6, 45),
+        cuentaId: debito,
+      );
+      final r = await repo.ingresosEsperados(hoy: DateTime(2026, 11, 30, 7));
+      expect(
+        [for (final x in r) '${x.nombre} ${x.fecha.day}/${x.fecha.month}'],
+        ['Sueldo 15/12'],
+      );
+
+      // Un ingreso de días anteriores no quita los de hoy.
+      final otro = AppDatabase(NativeDatabase.memory());
+      addTearDown(otro.close);
+      final repo2 = LanaRepositorio(otro);
+      final d2 = await repo2.crearCuenta(
+        nombre: 'Débito',
+        tipo: TipoCuenta.debito,
+      );
+      await repo2.crearFuenteIngreso(
+        nombre: 'Sueldo',
+        frecuencia: FrecuenciaIngreso.quincenal,
+      );
+      await repo2.registrarIngreso(
+        monto: 500000,
+        fecha: DateTime(2026, 11, 15),
+        cuentaId: d2,
+      );
+      final r2 = await repo2.ingresosEsperados(hoy: DateTime(2026, 11, 30));
+      expect(
+        [for (final x in r2) '${x.nombre} ${x.fecha.day}/${x.fecha.month}'],
+        ['Sueldo 30/11', 'Sueldo 15/12'],
+      );
+    });
+
     test('avisosCompromisos: los pendientes con su monto', () async {
       final luz = await repo.crearGastoFijo(
         nombre: 'Luz',

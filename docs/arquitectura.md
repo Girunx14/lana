@@ -103,8 +103,8 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
 - **Inicio:** "Libre hasta tu próximo ingreso" (en rojo y con "Te pasaste $X" si es
   negativo), "Puedes gastar al día", los días que faltan y "Esperando tu ingreso" cuando
   aplica.
-- **Gasto rápido:** monto, cuenta (la primera por defecto), categoría opcional y nota.
-  La fecha es hoy. Si pagas con tarjeta y el libre es ≤ 0, avisa sin bloquear.
+- **Gasto rápido:** monto, cuenta (la primera por defecto), categoría opcional, fecha
+  (hoy por defecto) y nota. Si pagas con tarjeta y el libre es ≤ 0, avisa sin bloquear.
 - **Primer uso:** un asistente de 3 pasos (cuentas y tarjetas → fuentes de ingreso →
   gastos fijos y deudas) que termina registrando el ingreso más reciente.
 - **Registrar ingreso:** muestra el reparto propuesto y permite **editar los montos**
@@ -135,6 +135,15 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
   7 días. Máximo 60 pendientes (iOS permite 64). Alarmas inexactas (no requieren el
   permiso de alarmas exactas). Se reprograman todos al abrir la app y cada vez que
   cambian compromisos o fuentes. `Notificador` se sustituye por uno falso en los tests.
+  Un ingreso esperado no avisa si ya registraste un ingreso ese día o después (tarea 014).
+- **Fecha del gasto** (tarea 015): chips "Hoy", "Ayer" y "Otra fecha" (calendario hasta
+  hoy). Un día distinto de hoy se guarda con la hora actual.
+- **Editar gastos** (tarea 015): tocar un gasto en Movimientos abre la misma pantalla del
+  gasto rápido como "Editar gasto" (`/gasto/:id`), con todo precargado. Si no tocas la
+  fecha se queda la original. Ingresos y transferencias no se editan (se borran y se
+  vuelven a capturar).
+- **Idioma:** la app usa `flutter_localizations` con `es_MX` (calendarios y textos de
+  Material en español).
 
 ### Convenciones de UI (obligatorias)
 

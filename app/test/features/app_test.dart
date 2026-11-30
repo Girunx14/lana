@@ -35,7 +35,7 @@ void main() {
 
     await tester.tap(find.text('Cuentas'));
     await asentar(tester);
-    expect(find.text('Próximamente'), findsOneWidget);
+    expect(find.byTooltip('Agregar cuenta'), findsOneWidget);
     expect(find.byType(InicioPantalla), findsNothing);
 
     await tester.tap(find.text('Inicio'));

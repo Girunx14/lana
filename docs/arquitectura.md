@@ -113,6 +113,28 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
   recordatorio diario en la noche para registrar los gastos.
 - **Pruebas:** `databaseProvider` y `relojProvider` se sobrescriben en los tests (base en
   memoria y fecha fija). `test/features/lana_de_prueba.dart` levanta la app completa.
+- **Movimientos:** gastos, ingresos y transferencias juntos, del más reciente al más
+  viejo; se pueden borrar (borrar un ingreso borra también su reparto). Las
+  transferencias son solo entre efectivo y débito.
+- **Pagar un compromiso** se hace desde Compromisos con el botón "Pagar": registra un
+  gasto con su `gastoFijoId`/`deudaId` desde una cuenta de efectivo o débito. Pagar la
+  tarjeta es eso mismo (no una transferencia).
+- **Una tarjeta se da de alta y se borra en Cuentas** (cuenta + deuda juntas); los
+  préstamos y gastos fijos, en Compromisos.
+
+### Convenciones de UI (obligatorias)
+
+- **`refrescarDatos(ref)`** (en `core/providers.dart`) después de guardar o borrar
+  cualquier cosa. Cada provider nuevo que lea la base se agrega ahí.
+- **Cada `FloatingActionButton` lleva su propio `heroTag`** (`'fab-inicio'`,
+  `'fab-cuentas'`…). La barra inferior mantiene vivas las 4 secciones y dos FAB con la
+  etiqueta por defecto truenan al abrir otra pantalla.
+- **Un diálogo con `TextField` es su propio `StatefulWidget`** dueño de su
+  `TextEditingController` (lo libera en `dispose`) y regresa el resultado con
+  `Navigator.pop(valor)`. No crees el controlador fuera del diálogo y lo liberes al
+  cerrarlo: la animación de salida todavía lo usa.
+- Montos con `parsearPesos`/`formatearCentavos`; fechas cortas `d/M`; días de pago con
+  validación 1 a 31.
 
 ## Fases
 

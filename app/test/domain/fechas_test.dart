@@ -4,7 +4,10 @@ import 'package:lana/domain/fechas.dart';
 void main() {
   group('soloFecha', () {
     test('quita la hora', () {
-      expect(soloFecha(DateTime(2026, 11, 30, 23, 59, 59)), DateTime(2026, 11, 30));
+      expect(
+        soloFecha(DateTime(2026, 11, 30, 23, 59, 59)),
+        DateTime(2026, 11, 30),
+      );
     });
   });
 
@@ -35,44 +38,74 @@ void main() {
     });
   });
 
-  group('siguienteQuincena (días 15 y último del mes, estrictamente después)', () {
-    final casos = <DateTime, DateTime>{
-      DateTime(2026, 11, 30): DateTime(2026, 12, 15),
-      DateTime(2026, 12, 1): DateTime(2026, 12, 15),
-      DateTime(2026, 12, 14): DateTime(2026, 12, 15),
-      DateTime(2026, 12, 15): DateTime(2026, 12, 31),
-      DateTime(2026, 12, 20): DateTime(2026, 12, 31),
-      DateTime(2026, 12, 31): DateTime(2027, 1, 15),
-      DateTime(2026, 2, 15): DateTime(2026, 2, 28),
-      DateTime(2028, 2, 15): DateTime(2028, 2, 29),
-      DateTime(2026, 4, 16): DateTime(2026, 4, 30),
-      DateTime(2026, 12, 15, 10, 30): DateTime(2026, 12, 31),
-    };
-    casos.forEach((desde, esperado) {
-      test('$desde → $esperado', () {
-        expect(siguienteQuincena(desde), esperado);
+  group(
+    'siguienteQuincena (días 15 y último del mes, estrictamente después)',
+    () {
+      final casos = <DateTime, DateTime>{
+        DateTime(2026, 11, 30): DateTime(2026, 12, 15),
+        DateTime(2026, 12, 1): DateTime(2026, 12, 15),
+        DateTime(2026, 12, 14): DateTime(2026, 12, 15),
+        DateTime(2026, 12, 15): DateTime(2026, 12, 31),
+        DateTime(2026, 12, 20): DateTime(2026, 12, 31),
+        DateTime(2026, 12, 31): DateTime(2027, 1, 15),
+        DateTime(2026, 2, 15): DateTime(2026, 2, 28),
+        DateTime(2028, 2, 15): DateTime(2028, 2, 29),
+        DateTime(2026, 4, 16): DateTime(2026, 4, 30),
+        DateTime(2026, 12, 15, 10, 30): DateTime(2026, 12, 31),
+      };
+      casos.forEach((desde, esperado) {
+        test('$desde → $esperado', () {
+          expect(siguienteQuincena(desde), esperado);
+        });
       });
-    });
-  });
+    },
+  );
 
   group('siguienteMensual (estrictamente después)', () {
     test('antes y en el día de pago', () {
-      expect(siguienteMensual(DateTime(2026, 11, 30), 15), DateTime(2026, 12, 15));
-      expect(siguienteMensual(DateTime(2026, 12, 10), 15), DateTime(2026, 12, 15));
-      expect(siguienteMensual(DateTime(2026, 12, 15), 15), DateTime(2027, 1, 15));
+      expect(
+        siguienteMensual(DateTime(2026, 11, 30), 15),
+        DateTime(2026, 12, 15),
+      );
+      expect(
+        siguienteMensual(DateTime(2026, 12, 10), 15),
+        DateTime(2026, 12, 15),
+      );
+      expect(
+        siguienteMensual(DateTime(2026, 12, 15), 15),
+        DateTime(2027, 1, 15),
+      );
       expect(siguienteMensual(DateTime(2026, 12, 31), 1), DateTime(2027, 1, 1));
     });
     test('día 31 se recorre en cada mes sin "pegarse" al día corto', () {
-      expect(siguienteMensual(DateTime(2026, 1, 30), 31), DateTime(2026, 1, 31));
-      expect(siguienteMensual(DateTime(2026, 1, 31), 31), DateTime(2026, 2, 28));
-      expect(siguienteMensual(DateTime(2026, 2, 28), 31), DateTime(2026, 3, 31));
+      expect(
+        siguienteMensual(DateTime(2026, 1, 30), 31),
+        DateTime(2026, 1, 31),
+      );
+      expect(
+        siguienteMensual(DateTime(2026, 1, 31), 31),
+        DateTime(2026, 2, 28),
+      );
+      expect(
+        siguienteMensual(DateTime(2026, 2, 28), 31),
+        DateTime(2026, 3, 31),
+      );
     });
     test('ignora la hora de "desde"', () {
-      expect(siguienteMensual(DateTime(2026, 12, 15, 8), 15), DateTime(2027, 1, 15));
+      expect(
+        siguienteMensual(DateTime(2026, 12, 15, 8), 15),
+        DateTime(2027, 1, 15),
+      );
     });
     test('día fuera de 1..31 lanza ArgumentError', () {
-      expect(() => siguienteMensual(DateTime(2026, 1, 1), 0), throwsArgumentError);
-      expect(() => siguienteMensual(DateTime(2026, 1, 1), 32), throwsArgumentError);
+      expect(
+        () => siguienteMensual(DateTime(2026, 1, 1), 0),
+        throwsArgumentError,
+      );
+      expect(
+        () => siguienteMensual(DateTime(2026, 1, 1), 32),
+        throwsArgumentError,
+      );
     });
   });
 
@@ -87,8 +120,14 @@ void main() {
       expect(diasEntre(DateTime(2028, 2, 28), DateTime(2028, 3, 1)), 2);
     });
     test('la hora no cambia el resultado', () {
-      expect(diasEntre(DateTime(2026, 11, 30, 23), DateTime(2026, 12, 1, 1)), 1);
-      expect(diasEntre(DateTime(2026, 11, 30, 1), DateTime(2026, 12, 1, 23)), 1);
+      expect(
+        diasEntre(DateTime(2026, 11, 30, 23), DateTime(2026, 12, 1, 1)),
+        1,
+      );
+      expect(
+        diasEntre(DateTime(2026, 11, 30, 1), DateTime(2026, 12, 1, 23)),
+        1,
+      );
     });
     test('no se rompe con cambios de horario de verano', () {
       expect(diasEntre(DateTime(2026, 3, 1), DateTime(2026, 4, 1)), 31);

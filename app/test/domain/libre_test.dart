@@ -58,25 +58,34 @@ void main() {
           asignadoALibre: 300000,
           fechaUltimoIngreso: ingreso,
           gastos: [
-            GastoDelPeriodo(montoCentavos: 9999, fecha: DateTime(2026, 11, 29, 23, 59)),
+            GastoDelPeriodo(
+              montoCentavos: 9999,
+              fecha: DateTime(2026, 11, 29, 23, 59),
+            ),
           ],
         ),
         300000,
       );
     });
 
-    test('sí cuenta gastos del mismo día del ingreso aunque sean más temprano', () {
-      expect(
-        libreHastaProximoIngreso(
-          asignadoALibre: 300000,
-          fechaUltimoIngreso: DateTime(2026, 11, 30, 18),
-          gastos: [
-            GastoDelPeriodo(montoCentavos: 5000, fecha: DateTime(2026, 11, 30, 8)),
-          ],
-        ),
-        295000,
-      );
-    });
+    test(
+      'sí cuenta gastos del mismo día del ingreso aunque sean más temprano',
+      () {
+        expect(
+          libreHastaProximoIngreso(
+            asignadoALibre: 300000,
+            fechaUltimoIngreso: DateTime(2026, 11, 30, 18),
+            gastos: [
+              GastoDelPeriodo(
+                montoCentavos: 5000,
+                fecha: DateTime(2026, 11, 30, 8),
+              ),
+            ],
+          ),
+          295000,
+        );
+      },
+    );
 
     test('puede quedar negativo (te excediste, normalmente con tarjeta)', () {
       expect(
@@ -84,7 +93,10 @@ void main() {
           asignadoALibre: 300000,
           fechaUltimoIngreso: ingreso,
           gastos: [
-            GastoDelPeriodo(montoCentavos: 300000, fecha: DateTime(2026, 12, 1)),
+            GastoDelPeriodo(
+              montoCentavos: 300000,
+              fecha: DateTime(2026, 12, 1),
+            ),
             GastoDelPeriodo(montoCentavos: 35000, fecha: DateTime(2026, 12, 2)),
           ],
         ),

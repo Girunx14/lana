@@ -6,10 +6,12 @@ plugins {
 
 android {
     namespace = "com.lanatemp.lana"
-    compileSdk = flutter.compileSdkVersion
+    // 37: flutter_local_notifications 23.x (androidx.core 1.19) lo exige.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -46,4 +48,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

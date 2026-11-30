@@ -2,9 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/comun/pantalla_pendiente.dart';
+import '../features/compromisos/compromisos_pantalla.dart';
+import '../features/compromisos/nuevo_compromiso_pantalla.dart';
+import '../features/cuentas/categorias_pantalla.dart';
+import '../features/cuentas/cuentas_pantalla.dart';
+import '../features/cuentas/nueva_cuenta_pantalla.dart';
 import '../features/gasto/gasto_rapido_pantalla.dart';
 import '../features/inicio/inicio_pantalla.dart';
+import '../features/movimientos/movimientos_pantalla.dart';
+import '../features/movimientos/transferencia_pantalla.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -27,8 +33,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/movimientos',
-                builder: (context, state) =>
-                    const PantallaPendiente(titulo: 'Movimientos'),
+                builder: (context, state) => const MovimientosPantalla(),
               ),
             ],
           ),
@@ -36,8 +41,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/compromisos',
-                builder: (context, state) =>
-                    const PantallaPendiente(titulo: 'Compromisos'),
+                builder: (context, state) => const CompromisosPantalla(),
               ),
             ],
           ),
@@ -45,8 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/cuentas',
-                builder: (context, state) =>
-                    const PantallaPendiente(titulo: 'Cuentas'),
+                builder: (context, state) => const CuentasPantalla(),
               ),
             ],
           ),
@@ -55,6 +58,28 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/gasto',
         builder: (context, state) => const GastoRapidoPantalla(),
+      ),
+      GoRoute(
+        path: '/transferencia',
+        builder: (context, state) => const TransferenciaPantalla(),
+      ),
+      GoRoute(
+        path: '/cuentas/nueva',
+        builder: (context, state) => const NuevaCuentaPantalla(),
+      ),
+      GoRoute(
+        path: '/categorias',
+        builder: (context, state) => const CategoriasPantalla(),
+      ),
+      GoRoute(
+        path: '/compromisos/gasto-fijo',
+        builder: (context, state) =>
+            const NuevoCompromisoPantalla(esPrestamo: false),
+      ),
+      GoRoute(
+        path: '/compromisos/prestamo',
+        builder: (context, state) =>
+            const NuevoCompromisoPantalla(esPrestamo: true),
       ),
     ],
   );

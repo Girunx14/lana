@@ -55,7 +55,7 @@ class _GastoRapidoPantallaState extends ConsumerState<GastoRapidoPantalla> {
             fecha: ref.read(relojProvider)(),
             nota: notaLimpia.isEmpty ? null : notaLimpia,
           );
-      ref.invalidate(numeroPrincipalProvider);
+      refrescarDatos(ref);
       if (!mounted) return;
       if (context.canPop()) {
         context.pop();

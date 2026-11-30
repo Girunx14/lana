@@ -5,6 +5,9 @@ import '../domain/ingresos.dart';
 import '../domain/libre.dart';
 import '../domain/reparto.dart';
 import 'database.dart';
+import 'modelos.dart';
+
+export 'modelos.dart';
 
 class LanaRepositorio {
   LanaRepositorio(this.db);
@@ -480,4 +483,475 @@ class LanaRepositorio {
   int _min(int a, int b) => a < b ? a : b;
 
   int _max(int a, int b) => a > b ? a : b;
+
+  Future<List<Movimiento>> movimientos() async {
+    final cuentas = await db.select(db.cuentas).get();
+    final cuentaPorId = {for (final c in cuentas) c.id: c.nombre};
+
+    final categorias = await db.select(db.categorias).get();
+    final categoriaPorId = {for (final c in categorias) c.id: c.nombre};
+
+    final fuentes = await db.select(db.fuentesIngreso).get();
+    final fuentePorId = {for (final f in fuentes) f.id: f.nombre};
+
+    final gastos = await (db.select(
+      db.gastos,
+    )..where((g) => g.deletedAt.isNull())).get();
+    final ingresos = await (db.select(
+      db.ingresosRecibidos,
+    )..where((i) => i.deletedAt.isNull())).get();
+    final transferencias = await (db.select(
+      db.transferencias,
+    )..where((t) => t.deletedAt.isNull())).get();
+
+    final items = <({Movimiento mov, DateTime createdAt})>[];
+
+    for (final g in gastos) {
+      final nota = g.nota?.trim();
+      final titulo = (nota != null && nota.isNotEmpty)
+          ? nota
+          : (categoriaPorId[g.categoriaId] ?? 'Otros');
+      items.add((
+        mov: Movimiento(
+          tipo: TipoMovimiento.gasto,
+          id: g.id,
+          monto: g.monto,
+          fecha: g.fecha,
+          titulo: titulo,
+          subtitulo: cuentaPorId[g.cuentaId] ?? '',
+        ),
+        createdAt: g.createdAt,
+      ));
+    }
+
+    for (final i in ingresos) {
+      final nota = i.nota?.trim();
+      final titulo = (nota != null && nota.isNotEmpty)
+          ? nota
+          : (fuentePorId[i.fuenteId] ?? 'Ingreso');
+      items.add((
+        mov: Movimiento(
+          tipo: TipoMovimiento.ingreso,
+          id: i.id,
+          monto: i.monto,
+          fecha: i.fecha,
+          titulo: titulo,
+          subtitulo: cuentaPorId[i.cuentaId] ?? '',
+        ),
+        createdAt: i.createdAt,
+      ));
+    }
+
+    for (final t in transferencias) {
+      final nota = t.nota?.trim();
+      final titulo = (nota != null && nota.isNotEmpty) ? nota : 'Transferencia';
+      final origen = cuentaPorId[t.origenId] ?? '';
+      final destino = cuentaPorId[t.destinoId] ?? '';
+      items.add((
+        mov: Movimiento(
+          tipo: TipoMovimiento.transferencia,
+          id: t.id,
+          monto: t.monto,
+          fecha: t.fecha,
+          titulo: titulo,
+          subtitulo: '$origen → $destino',
+        ),
+        createdAt: t.createdAt,
+      ));
+    }
+
+    items.sort((a, b) {
+      final cmpFecha = b.mov.fecha.compareTo(a.mov.fecha);
+      if (cmpFecha != 0) return cmpFecha;
+      return b.createdAt.compareTo(a.createdAt);
+    });
+
+    return [for (final item in items) item.mov];
+  }
+
+  Future<void> borrarMovimiento(TipoMovimiento tipo, String id) async {
+    final ahora = DateTime.now();
+    switch (tipo) {
+      case TipoMovimiento.gasto:
+        await (db.update(db.gastos)..where((g) => g.id.equals(id))).write(
+          GastosCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+        );
+      case TipoMovimiento.transferencia:
+        await (db.update(
+          db.transferencias,
+        )..where((t) => t.id.equals(id))).write(
+          TransferenciasCompanion(
+            deletedAt: Value(ahora),
+            updatedAt: Value(ahora),
+          ),
+        );
+      case TipoMovimiento.ingreso:
+        await db.transaction(() async {
+          await (db.update(
+            db.ingresosRecibidos,
+          )..where((i) => i.id.equals(id))).write(
+            IngresosRecibidosCompanion(
+              deletedAt: Value(ahora),
+              updatedAt: Value(ahora),
+            ),
+          );
+          await (db.update(
+            db.asignaciones,
+          )..where((a) => a.ingresoId.equals(id) & a.deletedAt.isNull())).write(
+            AsignacionesCompanion(
+              deletedAt: Value(ahora),
+              updatedAt: Value(ahora),
+            ),
+          );
+        });
+    }
+  }
+
+  Future<String> registrarTransferencia({
+    required int monto,
+    required String origenId,
+    required String destinoId,
+    required DateTime fecha,
+    String? nota,
+  }) async {
+    if (monto <= 0) {
+      throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+    if (origenId == destinoId) {
+      throw ArgumentError('origen y destino deben ser distintos');
+    }
+
+    final origen = await (db.select(
+      db.cuentas,
+    )..where((c) => c.id.equals(origenId) & c.deletedAt.isNull())).getSingle();
+    final destino = await (db.select(
+      db.cuentas,
+    )..where((c) => c.id.equals(destinoId) & c.deletedAt.isNull())).getSingle();
+    if (origen.tipo == TipoCuenta.tarjeta ||
+        destino.tipo == TipoCuenta.tarjeta) {
+      throw ArgumentError('no se puede transferir con tarjetas');
+    }
+
+    final transferencia = await db
+        .into(db.transferencias)
+        .insertReturning(
+          TransferenciasCompanion.insert(
+            origenId: origenId,
+            destinoId: destinoId,
+            monto: monto,
+            fecha: fecha,
+            nota: Value(nota),
+          ),
+        );
+    return transferencia.id;
+  }
+
+  Future<String> crearCuenta({
+    required String nombre,
+    required TipoCuenta tipo,
+    int saldoInicial = 0,
+  }) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (tipo == TipoCuenta.tarjeta) {
+      throw ArgumentError.value(tipo, 'tipo', 'usa crearTarjeta para tarjetas');
+    }
+
+    final cuenta = await db
+        .into(db.cuentas)
+        .insertReturning(
+          CuentasCompanion.insert(
+            nombre: limpio,
+            tipo: tipo,
+            saldoInicial: Value(saldoInicial),
+          ),
+        );
+    return cuenta.id;
+  }
+
+  Future<String> crearTarjeta({
+    required String nombre,
+    required int saldoActual,
+    required int pagoMinimo,
+    required int diaLimite,
+    int? diaCorte,
+    int tasaAnualBp = 0,
+  }) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (saldoActual < 0) {
+      throw ArgumentError.value(
+        saldoActual,
+        'saldoActual',
+        'no puede ser negativo',
+      );
+    }
+    if (pagoMinimo < 0) {
+      throw ArgumentError.value(
+        pagoMinimo,
+        'pagoMinimo',
+        'no puede ser negativo',
+      );
+    }
+    if (tasaAnualBp < 0) {
+      throw ArgumentError.value(
+        tasaAnualBp,
+        'tasaAnualBp',
+        'no puede ser negativa',
+      );
+    }
+    if (diaLimite < 1 || diaLimite > 31) {
+      throw ArgumentError.value(diaLimite, 'diaLimite', 'debe ser de 1 a 31');
+    }
+    if (diaCorte != null && (diaCorte < 1 || diaCorte > 31)) {
+      throw ArgumentError.value(diaCorte, 'diaCorte', 'debe ser de 1 a 31');
+    }
+
+    return db.transaction(() async {
+      final cuenta = await db
+          .into(db.cuentas)
+          .insertReturning(
+            CuentasCompanion.insert(nombre: limpio, tipo: TipoCuenta.tarjeta),
+          );
+      await db
+          .into(db.deudas)
+          .insert(
+            DeudasCompanion.insert(
+              nombre: limpio,
+              saldoInicial: Value(saldoActual),
+              pagoMinimo: Value(pagoMinimo),
+              diaLimite: diaLimite,
+              diaCorte: Value(diaCorte),
+              tasaAnualBp: Value(tasaAnualBp),
+              cuentaId: Value(cuenta.id),
+            ),
+          );
+      return cuenta.id;
+    });
+  }
+
+  Future<void> borrarCuenta(String id) async {
+    final ahora = DateTime.now();
+    await db.transaction(() async {
+      await (db.update(db.cuentas)..where((c) => c.id.equals(id))).write(
+        CuentasCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+      );
+      await (db.update(
+        db.deudas,
+      )..where((d) => d.cuentaId.equals(id) & d.deletedAt.isNull())).write(
+        DeudasCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+      );
+    });
+  }
+
+  Future<List<ResumenCuenta>> resumenCuentas() async {
+    final cuentas =
+        await (db.select(db.cuentas)
+              ..where((c) => c.deletedAt.isNull())
+              ..orderBy([(c) => OrderingTerm.asc(c.createdAt)]))
+            .get();
+
+    final resultado = <ResumenCuenta>[];
+    for (final cuenta in cuentas) {
+      if (cuenta.tipo == TipoCuenta.tarjeta) {
+        final deuda =
+            await (db.select(db.deudas)
+                  ..where(
+                    (d) => d.cuentaId.equals(cuenta.id) & d.deletedAt.isNull(),
+                  )
+                  ..limit(1))
+                .getSingleOrNull();
+        final saldo = deuda == null ? 0 : await saldoDeuda(deuda.id);
+        resultado.add(
+          ResumenCuenta(cuenta: cuenta, saldo: saldo, deudaId: deuda?.id),
+        );
+      } else {
+        final saldo = await saldoCuenta(cuenta.id);
+        resultado.add(ResumenCuenta(cuenta: cuenta, saldo: saldo));
+      }
+    }
+    return resultado;
+  }
+
+  Future<String> crearCategoria(String nombre) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+
+    final fila = await db
+        .customSelect(
+          'SELECT COALESCE(MAX(orden), -1) AS maximo FROM categorias',
+        )
+        .getSingle();
+    final orden = fila.read<int>('maximo') + 1;
+
+    final categoria = await db
+        .into(db.categorias)
+        .insertReturning(
+          CategoriasCompanion.insert(nombre: limpio, orden: Value(orden)),
+        );
+    return categoria.id;
+  }
+
+  Future<void> borrarCategoria(String id) async {
+    final categoria = await (db.select(
+      db.categorias,
+    )..where((c) => c.id.equals(id) & c.deletedAt.isNull())).getSingle();
+    if (categoria.nombre == 'Otros') {
+      throw ArgumentError('La categoría Otros no se puede borrar');
+    }
+
+    final ahora = DateTime.now();
+    await (db.update(db.categorias)..where((c) => c.id.equals(id))).write(
+      CategoriasCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+    );
+  }
+
+  Future<String> crearGastoFijo({
+    required String nombre,
+    required int monto,
+    required int diaPago,
+  }) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (monto <= 0) {
+      throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+    if (diaPago < 1 || diaPago > 31) {
+      throw ArgumentError.value(diaPago, 'diaPago', 'debe ser de 1 a 31');
+    }
+
+    final gastoFijo = await db
+        .into(db.gastosFijos)
+        .insertReturning(
+          GastosFijosCompanion.insert(
+            nombre: limpio,
+            monto: monto,
+            diaPago: diaPago,
+          ),
+        );
+    return gastoFijo.id;
+  }
+
+  Future<String> crearPrestamo({
+    required String nombre,
+    required int saldoActual,
+    required int pagoMensual,
+    required int diaLimite,
+    int tasaAnualBp = 0,
+  }) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (saldoActual <= 0) {
+      throw ArgumentError.value(
+        saldoActual,
+        'saldoActual',
+        'debe ser mayor a 0',
+      );
+    }
+    if (pagoMensual <= 0) {
+      throw ArgumentError.value(
+        pagoMensual,
+        'pagoMensual',
+        'debe ser mayor a 0',
+      );
+    }
+    if (tasaAnualBp < 0) {
+      throw ArgumentError.value(
+        tasaAnualBp,
+        'tasaAnualBp',
+        'no puede ser negativa',
+      );
+    }
+    if (diaLimite < 1 || diaLimite > 31) {
+      throw ArgumentError.value(diaLimite, 'diaLimite', 'debe ser de 1 a 31');
+    }
+
+    final deuda = await db
+        .into(db.deudas)
+        .insertReturning(
+          DeudasCompanion.insert(
+            nombre: limpio,
+            saldoInicial: Value(saldoActual),
+            pagoMinimo: Value(pagoMensual),
+            diaLimite: diaLimite,
+            tasaAnualBp: Value(tasaAnualBp),
+          ),
+        );
+    return deuda.id;
+  }
+
+  Future<void> borrarGastoFijo(String id) async {
+    final ahora = DateTime.now();
+    await (db.update(db.gastosFijos)..where((g) => g.id.equals(id))).write(
+      GastosFijosCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+    );
+  }
+
+  Future<void> borrarDeuda(String id) async {
+    final deuda = await (db.select(
+      db.deudas,
+    )..where((d) => d.id.equals(id) & d.deletedAt.isNull())).getSingle();
+    if (deuda.cuentaId != null) {
+      throw ArgumentError('Las tarjetas se borran desde Cuentas');
+    }
+
+    final ahora = DateTime.now();
+    await (db.update(db.deudas)..where((d) => d.id.equals(id))).write(
+      DeudasCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+    );
+  }
+
+  Future<List<ResumenCompromiso>> resumenCompromisos({
+    required DateTime hoy,
+  }) async {
+    final lista = await compromisosAl(hoy);
+    final gastosFijos = await db.select(db.gastosFijos).get();
+    final deudas = await db.select(db.deudas).get();
+    final nombreGf = {for (final g in gastosFijos) g.id: g.nombre};
+    final nombreDeuda = {for (final d in deudas) d.id: d.nombre};
+
+    const prefijoGf = 'gastoFijo:';
+    const prefijoDeuda = 'deuda:';
+
+    final items = <({int indice, ResumenCompromiso resumen})>[];
+    for (var i = 0; i < lista.length; i++) {
+      final c = lista[i];
+      final esGf = c.id.startsWith(prefijoGf);
+      final idReal = esGf
+          ? c.id.substring(prefijoGf.length)
+          : c.id.substring(prefijoDeuda.length);
+      final nombre = esGf
+          ? (nombreGf[idReal] ?? '')
+          : (nombreDeuda[idReal] ?? '');
+      items.add((
+        indice: i,
+        resumen: ResumenCompromiso(
+          id: idReal,
+          nombre: nombre,
+          tipo: c.tipo,
+          vencimiento: c.vencimiento,
+          pendiente: c.monto,
+          pagoMinimo: c.pagoMinimo,
+          apartado: c.yaApartado,
+        ),
+      ));
+    }
+
+    items.sort((a, b) {
+      final cmp = a.resumen.vencimiento.compareTo(b.resumen.vencimiento);
+      return cmp != 0 ? cmp : a.indice.compareTo(b.indice);
+    });
+
+    return [for (final item in items) item.resumen];
+  }
 }

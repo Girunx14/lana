@@ -101,6 +101,7 @@ class InicioPantalla extends ConsumerWidget {
         },
       ),
       floatingActionButton: FloatingActionButton(
+        heroTag: 'fab-inicio',
         tooltip: 'Registrar gasto',
         onPressed: () => context.push('/gasto'),
         child: const Icon(Icons.add),

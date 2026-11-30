@@ -36,3 +36,26 @@ final categoriasProvider = FutureProvider<List<Categoria>>((ref) {
         ..orderBy([(c) => OrderingTerm.asc(c.orden)]))
       .get();
 });
+
+final movimientosProvider = FutureProvider<List<Movimiento>>((ref) {
+  return ref.watch(repositorioProvider).movimientos();
+});
+
+final resumenCuentasProvider = FutureProvider<List<ResumenCuenta>>((ref) {
+  return ref.watch(repositorioProvider).resumenCuentas();
+});
+
+final compromisosProvider = FutureProvider<List<ResumenCompromiso>>((ref) {
+  final repositorio = ref.watch(repositorioProvider);
+  final reloj = ref.watch(relojProvider);
+  return repositorio.resumenCompromisos(hoy: reloj());
+});
+
+void refrescarDatos(WidgetRef ref) {
+  ref.invalidate(numeroPrincipalProvider);
+  ref.invalidate(cuentasProvider);
+  ref.invalidate(categoriasProvider);
+  ref.invalidate(movimientosProvider);
+  ref.invalidate(resumenCuentasProvider);
+  ref.invalidate(compromisosProvider);
+}

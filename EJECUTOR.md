@@ -43,7 +43,7 @@ Cosmoflow y revisa tu trabajo. Tú implementas. Estas reglas aplican a TODAS las
 
 ## Al terminar
 
-1. Corre `flutter analyze` y `flutter test` desde `app/`.
+1. Desde `app/`, corre `dart format lib test` y después `flutter analyze` y `flutter test`.
 2. Deja un reporte con `comentar_tarea` con este formato:
 
    ```

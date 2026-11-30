@@ -1,21 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class LanaApp extends StatelessWidget {
+import 'core/router.dart';
+import 'core/tema.dart';
+
+class LanaApp extends ConsumerWidget {
   const LanaApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'lana',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.green),
-      ),
-      home: Scaffold(
-        appBar: AppBar(title: const Text('lana')),
-        body: const SizedBox.shrink(),
-      ),
+      theme: temaClaro(),
+      darkTheme: temaOscuro(),
+      routerConfig: ref.watch(routerProvider),
     );
   }
 }

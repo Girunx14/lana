@@ -72,6 +72,30 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
 - **Lo que sobra es gasto libre.** Asignaciones + libre = monto del ingreso, siempre.
 - Ingreso irregular: los "ingresos esperados" se suponen cada 15 días.
 
+### Datos
+
+- **Varias fuentes de ingreso.** "Tu próximo ingreso" es la fecha más cercana entre
+  todas, posterior al último ingreso recibido. Una fuente irregular solo cuenta si tiene
+  `proxima_fecha`. Si ninguna da fecha, se usa el horizonte de 15 días.
+- **Saldos de cuentas:** efectivo y débito llevan saldo:
+  `saldo inicial + ingresos − gastos + transferencias que entran − las que salen`.
+  Los retiros de cajero son transferencias.
+- **Tarjeta:** es una cuenta de tipo `tarjeta` más una deuda ligada (`deudas.cuenta_id`).
+  Su saldo vive en la deuda: `saldo inicial + compras con esa cuenta − pagos`.
+- **Pagar un compromiso** es un gasto con `gasto_fijo_id` o `deuda_id`; eso lo marca como
+  pago de compromiso. Pagar la tarjeta desde el débito es un gasto del débito con el
+  `deuda_id` de la tarjeta: baja el saldo del débito y el de la deuda.
+- **Categoría opcional:** sin categoría, el gasto se guarda en "Otros". Categorías
+  iniciales: Comida, Súper, Transporte, Servicios, Salud, Entretenimiento, Ropa, Otros.
+- **Tasa de interés en puntos base** (`int`): 45.5 % anual = `4550`.
+- **El libre es del último ingreso:** lo que sobró de libre en el ingreso anterior no se
+  arrastra (se queda como saldo en la cuenta).
+- **Ocurrencia de un compromiso:** al recibir un ingreso, cada gasto fijo o deuda aporta
+  su siguiente vencimiento desde ese día, incluido. Cuenta como pagado lo que se pagó
+  después del vencimiento anterior. Lo apartado se identifica por compromiso y fecha de
+  vencimiento. Un vencimiento anterior que no se pagó no se vuelve a pedir (pendiente
+  para una fase posterior).
+
 ## Fases
 
 - **Fase 1 (actual):** solo app local, sin backend.

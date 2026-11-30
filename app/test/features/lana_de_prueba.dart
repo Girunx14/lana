@@ -2,9 +2,24 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lana/app.dart';
+import 'package:lana/core/notificaciones.dart';
 import 'package:lana/core/providers.dart';
 import 'package:lana/data/database.dart';
 import 'package:lana/data/repositorio.dart';
+import 'package:lana/domain/recordatorios.dart';
+
+/// Guarda lo que la app pidió programar, en lugar de notificar de verdad.
+class NotificadorDePrueba implements Notificador {
+  final programados = <List<Recordatorio>>[];
+
+  /// Lo último que se programó (o vacío si nada).
+  List<Recordatorio> get ultimo => programados.isEmpty ? [] : programados.last;
+
+  @override
+  Future<void> programar(List<Recordatorio> recordatorios) async {
+    programados.add(recordatorios);
+  }
+}
 
 /// Levanta la app completa con una base en memoria y una fecha fija.
 /// `preparar` corre antes de mostrar la app, para cargar datos.
@@ -12,6 +27,7 @@ Future<AppDatabase> abrirLana(
   WidgetTester tester, {
   required DateTime hoy,
   Future<void> Function(AppDatabase db, LanaRepositorio repo)? preparar,
+  NotificadorDePrueba? notificador,
 }) async {
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(() => tester.runAsync(db.close));
@@ -23,6 +39,9 @@ Future<AppDatabase> abrirLana(
       overrides: [
         databaseProvider.overrideWithValue(db),
         relojProvider.overrideWithValue(() => hoy),
+        notificadorProvider.overrideWithValue(
+          notificador ?? NotificadorDePrueba(),
+        ),
       ],
       child: const LanaApp(),
     ),

@@ -32,7 +32,13 @@ String _texto(WidgetTester tester, String key) =>
 
 void main() {
   testWidgets('sin ingresos invita a registrar el primero', (tester) async {
-    await abrirLana(tester, hoy: DateTime(2026, 12, 5));
+    await abrirLana(
+      tester,
+      hoy: DateTime(2026, 12, 5),
+      preparar: (db, repo) async {
+        await crearCuenta(db, 'Débito', TipoCuenta.debito);
+      },
+    );
 
     expect(
       find.text('Registra tu primer ingreso para ver cuánto puedes gastar.'),

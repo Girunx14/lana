@@ -122,6 +122,20 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
 - **Una tarjeta se da de alta y se borra en Cuentas** (cuenta + deuda juntas); los
   préstamos y gastos fijos, en Compromisos.
 
+- **Registrar ingreso:** botón en la barra de Inicio (tooltip "Registrar ingreso").
+  Primero monto, cuenta (sin tarjetas), fuente opcional y nota; luego el reparto
+  propuesto con un campo editable por compromiso pendiente y el libre recalculado. No
+  deja guardar si los montos superan el ingreso o alguno es inválido.
+- **Fuentes de ingreso** se administran desde Cuentas (tooltip "Fuentes de ingreso").
+  En las irregulares se captura "en cuántos días" llega el próximo.
+- **Bienvenida:** si no hay ninguna cuenta, Inicio muestra "Bienvenido a lana" y el botón
+  "Empezar" abre el asistente (`/bienvenida`), que reutiliza las pantallas de alta.
+- **Recordatorios:** avisos a las 9:00 (3 días antes, 1 día antes y el día del
+  vencimiento; el día de un ingreso esperado) y a las 21:00 diario para los próximos
+  7 días. Máximo 60 pendientes (iOS permite 64). Alarmas inexactas (no requieren el
+  permiso de alarmas exactas). Se reprograman todos al abrir la app y cada vez que
+  cambian compromisos o fuentes. `Notificador` se sustituye por uno falso en los tests.
+
 ### Convenciones de UI (obligatorias)
 
 - **`refrescarDatos(ref)`** (en `core/providers.dart`) después de guardar o borrar

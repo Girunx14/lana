@@ -35,6 +35,24 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
   **contando hoy**.
 - **Ingreso irregular sin próxima fecha:** se usa un horizonte de **15 días**.
 
+## Decisiones aprobadas (2026-11-30)
+
+- **Horizonte irregular:** los 15 días se cuentan **desde la fecha en que llegó el ingreso**.
+- **Ingreso esperado que no llega:** si la fecha del próximo ingreso (o el fin del
+  horizonte) ya es hoy o ya pasó y no hay ingreso nuevo, el libre se reparte entre
+  **15 días contando hoy**, y la app indica que está esperando el ingreso.
+- **Todo gasto cuenta contra el libre, sin importar la cuenta** (efectivo, débito o
+  tarjeta de crédito). Pagar con tarjeta no "protege" el libre.
+- **Los pagos de compromisos no cuentan contra el libre** (incluido el pago de la
+  tarjeta): ya tienen su asignación; contarlos descontaría dos veces la misma compra.
+- **Libre negativo se muestra tal cual** (ej. -$350.00): es lo que te excediste y
+  normalmente se fue a deuda. En ese caso "puedes gastar al día" es $0.
+- **"Puedes gastar al día" se redondea hacia abajo** al centavo.
+- **El exceso se paga con el siguiente ingreso:** al subir el saldo de la tarjeta, el
+  reparto del siguiente ingreso cubre primero ese pago y deja menos libre (tarea 004).
+- **Aviso, no bloqueo:** al registrar un gasto con tarjeta con libre ≤ 0, la app avisa
+  que se va a deuda (pantallas, más adelante).
+
 ## Fases
 
 - **Fase 1 (actual):** solo app local, sin backend.

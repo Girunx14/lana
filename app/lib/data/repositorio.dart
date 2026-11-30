@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/fechas.dart';
 import '../domain/ingresos.dart';
 import '../domain/libre.dart';
+import '../domain/recordatorios.dart';
 import '../domain/reparto.dart';
 import 'database.dart';
 import 'modelos.dart';
@@ -953,5 +954,300 @@ class LanaRepositorio {
     });
 
     return [for (final item in items) item.resumen];
+  }
+
+  Future<List<FuenteIngreso>> fuentes() {
+    return (db.select(db.fuentesIngreso)
+          ..where((f) => f.deletedAt.isNull())
+          ..orderBy([(f) => OrderingTerm.asc(f.createdAt)]))
+        .get();
+  }
+
+  Future<String> crearFuenteIngreso({
+    required String nombre,
+    required FrecuenciaIngreso frecuencia,
+    int montoEstimado = 0,
+    int? diaPago,
+    DateTime? proximaFecha,
+    String? cuentaId,
+  }) async {
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (montoEstimado < 0) {
+      throw ArgumentError.value(
+        montoEstimado,
+        'montoEstimado',
+        'no puede ser negativo',
+      );
+    }
+    if (frecuencia == FrecuenciaIngreso.mensual &&
+        (diaPago == null || diaPago < 1 || diaPago > 31)) {
+      throw ArgumentError.value(diaPago, 'diaPago', 'debe ser de 1 a 31');
+    }
+
+    final diaGuardar = frecuencia == FrecuenciaIngreso.mensual ? diaPago : null;
+    final proximaGuardar =
+        (frecuencia == FrecuenciaIngreso.irregular && proximaFecha != null)
+        ? soloFecha(proximaFecha)
+        : null;
+
+    final fuente = await db
+        .into(db.fuentesIngreso)
+        .insertReturning(
+          FuentesIngresoCompanion.insert(
+            nombre: limpio,
+            montoEstimado: Value(montoEstimado),
+            frecuencia: frecuencia,
+            diaPago: Value(diaGuardar),
+            proximaFecha: Value(proximaGuardar),
+            cuentaId: Value(cuentaId),
+          ),
+        );
+    return fuente.id;
+  }
+
+  Future<void> borrarFuenteIngreso(String id) async {
+    final ahora = DateTime.now();
+    await (db.update(db.fuentesIngreso)..where((f) => f.id.equals(id))).write(
+      FuentesIngresoCompanion(deletedAt: Value(ahora), updatedAt: Value(ahora)),
+    );
+  }
+
+  Future<List<IngresoEsperado>> ingresosEsperados({
+    required DateTime hoy,
+  }) async {
+    final base = soloFecha(hoy);
+    final diaAnterior = DateTime(base.year, base.month, base.day - 1);
+    final lista = await fuentes();
+
+    final items = <({int indice, IngresoEsperado item})>[];
+    var indice = 0;
+
+    for (final fuente in lista) {
+      switch (fuente.frecuencia) {
+        case FrecuenciaIngreso.quincenal:
+          final fechas = proximasFechasDeIngreso(
+            frecuencia: FrecuenciaIngreso.quincenal,
+            desde: diaAnterior,
+            cantidad: 2,
+          );
+          for (final f in fechas) {
+            items.add((
+              indice: indice++,
+              item: IngresoEsperado(nombre: fuente.nombre, fecha: f),
+            ));
+          }
+        case FrecuenciaIngreso.mensual:
+          if (fuente.diaPago != null) {
+            final fechas = proximasFechasDeIngreso(
+              frecuencia: FrecuenciaIngreso.mensual,
+              desde: diaAnterior,
+              diaDePago: fuente.diaPago,
+              cantidad: 2,
+            );
+            for (final f in fechas) {
+              items.add((
+                indice: indice++,
+                item: IngresoEsperado(nombre: fuente.nombre, fecha: f),
+              ));
+            }
+          }
+        case FrecuenciaIngreso.irregular:
+          if (fuente.proximaFecha != null) {
+            final f = soloFecha(fuente.proximaFecha!);
+            if (!f.isBefore(base)) {
+              items.add((
+                indice: indice++,
+                item: IngresoEsperado(nombre: fuente.nombre, fecha: f),
+              ));
+            }
+          }
+      }
+    }
+
+    items.sort((a, b) {
+      final cmp = a.item.fecha.compareTo(b.item.fecha);
+      return cmp != 0 ? cmp : a.indice.compareTo(b.indice);
+    });
+
+    return [for (final entry in items) entry.item];
+  }
+
+  Future<List<AvisoCompromiso>> avisosCompromisos({
+    required DateTime hoy,
+  }) async {
+    final resumen = await resumenCompromisos(hoy: hoy);
+    return [
+      for (final c in resumen)
+        if (c.pendiente > 0)
+          AvisoCompromiso(
+            nombre: c.nombre,
+            vencimiento: c.vencimiento,
+            monto: c.pendiente,
+          ),
+    ];
+  }
+
+  Future<PropuestaReparto> proponerReparto({
+    required int monto,
+    required DateTime fecha,
+  }) async {
+    final compromisos = await compromisosAl(fecha);
+    final proximos = await proximosIngresos(desde: fecha);
+    final reparto = repartirIngreso(
+      monto: monto,
+      fechaIngreso: fecha,
+      proximosIngresos: proximos,
+      compromisos: compromisos,
+    );
+
+    final asignadoPorId = {
+      for (final a in reparto.asignaciones) a.compromisoId: a.monto,
+    };
+    final faltantePorId = {
+      for (final f in reparto.sinCubrir) f.compromisoId: f.monto,
+    };
+
+    final gastosFijos = await db.select(db.gastosFijos).get();
+    final deudas = await db.select(db.deudas).get();
+    final nombreGf = {for (final g in gastosFijos) g.id: g.nombre};
+    final nombreDeuda = {for (final d in deudas) d.id: d.nombre};
+
+    const prefijoGf = 'gastoFijo:';
+    const prefijoDeuda = 'deuda:';
+
+    final items = <({int indice, LineaReparto linea})>[];
+    for (var i = 0; i < compromisos.length; i++) {
+      final c = compromisos[i];
+      final asignado = asignadoPorId[c.id] ?? 0;
+      final pendiente = _max(0, c.monto - c.yaApartado);
+      if (pendiente <= 0 && asignado == 0) {
+        continue;
+      }
+      final esGf = c.id.startsWith(prefijoGf);
+      final idReal = esGf
+          ? c.id.substring(prefijoGf.length)
+          : c.id.substring(prefijoDeuda.length);
+      final nombre = esGf
+          ? (nombreGf[idReal] ?? '')
+          : (nombreDeuda[idReal] ?? '');
+      items.add((
+        indice: i,
+        linea: LineaReparto(
+          compromisoId: c.id,
+          nombre: nombre,
+          vencimiento: c.vencimiento,
+          monto: asignado,
+          faltante: faltantePorId[c.id] ?? 0,
+        ),
+      ));
+    }
+
+    items.sort((a, b) {
+      final cmp = a.linea.vencimiento.compareTo(b.linea.vencimiento);
+      return cmp != 0 ? cmp : a.indice.compareTo(b.indice);
+    });
+
+    return PropuestaReparto(
+      lineas: [for (final item in items) item.linea],
+      libre: reparto.libre,
+    );
+  }
+
+  Future<void> guardarIngreso({
+    required int monto,
+    required DateTime fecha,
+    required String cuentaId,
+    String? fuenteId,
+    String? nota,
+    required Map<String, int> asignaciones,
+  }) async {
+    if (monto <= 0) {
+      throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+
+    final compromisos = await compromisosAl(fecha);
+    final vencimientoPorId = {for (final c in compromisos) c.id: c.vencimiento};
+
+    var suma = 0;
+    for (final entry in asignaciones.entries) {
+      if (!vencimientoPorId.containsKey(entry.key)) {
+        throw ArgumentError.value(
+          entry.key,
+          'asignaciones',
+          'compromiso desconocido',
+        );
+      }
+      if (entry.value < 0) {
+        throw ArgumentError.value(
+          entry.value,
+          'asignaciones',
+          'no puede ser negativo',
+        );
+      }
+      suma += entry.value;
+    }
+
+    if (suma > monto) {
+      throw ArgumentError('las asignaciones superan el monto del ingreso');
+    }
+
+    final libre = monto - suma;
+
+    await db.transaction(() async {
+      final ingreso = await db
+          .into(db.ingresosRecibidos)
+          .insertReturning(
+            IngresosRecibidosCompanion.insert(
+              monto: monto,
+              fecha: fecha,
+              cuentaId: cuentaId,
+              fuenteId: Value(fuenteId),
+              nota: Value(nota),
+            ),
+          );
+
+      const prefijoGf = 'gastoFijo:';
+      const prefijoDeuda = 'deuda:';
+
+      final filas = <AsignacionesCompanion>[];
+      for (final entry in asignaciones.entries) {
+        if (entry.value <= 0) continue;
+        final vencimiento = vencimientoPorId[entry.key];
+        if (entry.key.startsWith(prefijoGf)) {
+          filas.add(
+            AsignacionesCompanion.insert(
+              ingresoId: ingreso.id,
+              tipo: TipoAsignacion.gastoFijo,
+              gastoFijoId: Value(entry.key.substring(prefijoGf.length)),
+              vencimiento: Value(vencimiento),
+              monto: entry.value,
+            ),
+          );
+        } else if (entry.key.startsWith(prefijoDeuda)) {
+          filas.add(
+            AsignacionesCompanion.insert(
+              ingresoId: ingreso.id,
+              tipo: TipoAsignacion.deuda,
+              deudaId: Value(entry.key.substring(prefijoDeuda.length)),
+              vencimiento: Value(vencimiento),
+              monto: entry.value,
+            ),
+          );
+        }
+      }
+
+      filas.add(
+        AsignacionesCompanion.insert(
+          ingresoId: ingreso.id,
+          tipo: TipoAsignacion.libre,
+          monto: libre,
+        ),
+      );
+
+      await db.batch((b) => b.insertAll(db.asignaciones, filas));
+    });
   }
 }

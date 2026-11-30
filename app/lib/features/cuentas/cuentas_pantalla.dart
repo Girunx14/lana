@@ -27,6 +27,11 @@ class CuentasPantalla extends ConsumerWidget {
         title: const Text('Cuentas'),
         actions: [
           IconButton(
+            tooltip: 'Fuentes de ingreso',
+            icon: const Icon(Icons.payments_outlined),
+            onPressed: () => context.push('/fuentes'),
+          ),
+          IconButton(
             tooltip: 'Categorías',
             icon: const Icon(Icons.category_outlined),
             onPressed: () => context.push('/categorias'),

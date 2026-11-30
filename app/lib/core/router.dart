@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/asistente/asistente_pantalla.dart';
 import '../features/compromisos/compromisos_pantalla.dart';
 import '../features/compromisos/nuevo_compromiso_pantalla.dart';
 import '../features/cuentas/categorias_pantalla.dart';
 import '../features/cuentas/cuentas_pantalla.dart';
 import '../features/cuentas/nueva_cuenta_pantalla.dart';
 import '../features/gasto/gasto_rapido_pantalla.dart';
+import '../features/ingresos/fuentes_pantalla.dart';
+import '../features/ingresos/ingreso_pantalla.dart';
+import '../features/ingresos/nueva_fuente_pantalla.dart';
 import '../features/inicio/inicio_pantalla.dart';
 import '../features/movimientos/movimientos_pantalla.dart';
 import '../features/movimientos/transferencia_pantalla.dart';
@@ -80,6 +84,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/compromisos/prestamo',
         builder: (context, state) =>
             const NuevoCompromisoPantalla(esPrestamo: true),
+      ),
+      GoRoute(
+        path: '/ingreso',
+        builder: (context, state) => const IngresoPantalla(),
+      ),
+      GoRoute(
+        path: '/fuentes',
+        builder: (context, state) => const FuentesPantalla(),
+      ),
+      GoRoute(
+        path: '/fuentes/nueva',
+        builder: (context, state) => const NuevaFuentePantalla(),
+      ),
+      GoRoute(
+        path: '/bienvenida',
+        builder: (context, state) => const AsistentePantalla(),
       ),
     ],
   );

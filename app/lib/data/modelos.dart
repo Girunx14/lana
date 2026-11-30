@@ -52,3 +52,26 @@ class ResumenCompromiso {
   final int pagoMinimo;
   final int apartado;
 }
+
+class LineaReparto {
+  const LineaReparto({
+    required this.compromisoId,
+    required this.nombre,
+    required this.vencimiento,
+    required this.monto,
+    this.faltante = 0,
+  });
+
+  final String compromisoId;
+  final String nombre;
+  final DateTime vencimiento;
+  final int monto;
+  final int faltante;
+}
+
+class PropuestaReparto {
+  const PropuestaReparto({required this.lineas, required this.libre});
+
+  final List<LineaReparto> lineas;
+  final int libre;
+}

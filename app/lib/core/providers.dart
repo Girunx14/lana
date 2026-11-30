@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/database.dart';
 import '../data/repositorio.dart';
 import '../domain/libre.dart';
+import '../domain/recordatorios.dart';
+import 'notificaciones.dart';
 
 final databaseProvider = Provider<AppDatabase>((ref) {
   throw UnimplementedError('databaseProvider debe sobrescribirse');
@@ -51,6 +53,28 @@ final compromisosProvider = FutureProvider<List<ResumenCompromiso>>((ref) {
   return repositorio.resumenCompromisos(hoy: reloj());
 });
 
+final fuentesProvider = FutureProvider<List<FuenteIngreso>>((ref) {
+  return ref.watch(repositorioProvider).fuentes();
+});
+
+final notificadorProvider = Provider<Notificador>((ref) {
+  return NotificadorLocal();
+});
+
+final recordatoriosProvider = FutureProvider<List<Recordatorio>>((ref) async {
+  ref.watch(compromisosProvider);
+  ref.watch(fuentesProvider);
+  final repositorio = ref.watch(repositorioProvider);
+  final ahora = ref.watch(relojProvider)();
+  final compromisos = await repositorio.avisosCompromisos(hoy: ahora);
+  final ingresos = await repositorio.ingresosEsperados(hoy: ahora);
+  return planearRecordatorios(
+    ahora: ahora,
+    compromisos: compromisos,
+    ingresos: ingresos,
+  );
+});
+
 void refrescarDatos(WidgetRef ref) {
   ref.invalidate(numeroPrincipalProvider);
   ref.invalidate(cuentasProvider);
@@ -58,4 +82,6 @@ void refrescarDatos(WidgetRef ref) {
   ref.invalidate(movimientosProvider);
   ref.invalidate(resumenCuentasProvider);
   ref.invalidate(compromisosProvider);
+  ref.invalidate(fuentesProvider);
+  ref.invalidate(recordatoriosProvider);
 }

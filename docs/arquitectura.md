@@ -53,6 +53,25 @@ Estas decisiones no se cambian sin aprobación explícita del dueño del proyect
 - **Aviso, no bloqueo:** al registrar un gasto con tarjeta con libre ≤ 0, la app avisa
   que se va a deuda (pantallas, más adelante).
 
+### Reparto de un ingreso
+
+- **Obligatorio:** todo compromiso que vence **el mismo día o antes** del siguiente ingreso
+  esperado (incluidos los ya vencidos).
+- **Orden:** por fecha de vencimiento; misma fecha, en el orden en que se registraron.
+- **Paso 1, mínimos obligatorios:** gasto fijo y deuda → lo que falta del pago;
+  tarjeta → su pago mínimo (o el saldo, si es menor).
+- **Paso 2, tarjetas completas:** con lo que sobra, se completa el **saldo total** de cada
+  tarjeta obligatoria. Lo que no alcance arriba del mínimo no es faltante: sigue como deuda.
+- **Sin cubrir:** si un mínimo obligatorio no alcanza, la diferencia queda como faltante y
+  la app avisa. El libre queda en $0.
+- **Paso 3, proporcional:** los compromisos que vencen **después** del siguiente ingreso
+  reciben `ceil(pendiente ÷ n)`, donde `n` = este ingreso + los ingresos esperados que caen
+  **antes** del vencimiento. Ej.: renta del día 1 con quincena → la mitad en cada quincena.
+  Se limita a lo que quede; nunca es faltante. Para tarjetas usa el saldo total.
+- **Lo ya apartado** por ingresos anteriores se descuenta del pendiente.
+- **Lo que sobra es gasto libre.** Asignaciones + libre = monto del ingreso, siempre.
+- Ingreso irregular: los "ingresos esperados" se suponen cada 15 días.
+
 ## Fases
 
 - **Fase 1 (actual):** solo app local, sin backend.

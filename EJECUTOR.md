@@ -9,8 +9,9 @@ Cosmoflow y revisa tu trabajo. Tú implementas. Estas reglas aplican a TODAS las
 2. En Cosmoflow, el proyecto **"lana"** vive en la organización **"Personal"**. Saca el id
    de la organización con `listar_organizaciones` y el del proyecto con `listar_proyectos`;
    no los inventes. Los tags son de esa organización (`listar_tags` con su `organizacionId`).
-3. Toma **UNA sola tarea**: la de **número más bajo** del proyecto "lana" que tenga el
+3. Toma **una tarea a la vez**: la de **número más bajo** del proyecto "lana" que tenga el
    tag **`para-gemini`**. El número está al inicio del título (`001 · ...`, `002-b · ...`).
+   Las tareas sin ese tag (aunque estén pendientes) **no son tuyas todavía**: no las toques.
 4. Lee la tarea completa con `obtener_tarea`: descripción, subtareas y comentarios.
 5. Lee los archivos del repo que la tarea indique, más `docs/arquitectura.md`.
 
@@ -60,4 +61,14 @@ Cosmoflow y revisa tu trabajo. Tú implementas. Estas reglas aplican a TODAS las
 
 3. Cambia el tag de la tarea: quita **`para-gemini`** y pon **`en-revision`**.
 4. **No completes la tarea.** Eso lo hace el orquestador al aprobar.
-5. No tomes otra tarea. Detente.
+5. **Sigue con la siguiente:** vuelve a "Antes de empezar", paso 3, y toma la siguiente
+   tarea con `para-gemini`. El trabajo de las tareas anteriores se queda en el working
+   tree sin commit; no lo deshagas.
+6. **Detente por completo** (no tomes más tareas) cuando:
+   - ya no quede ninguna tarea con `para-gemini`, o
+   - tuviste que preguntar algo con `comentar_tarea` (las siguientes pueden depender de
+     esa respuesta), o
+   - no logras que pase algún comando de las subtareas, o
+   - un test de una tarea anterior deja de pasar.
+
+   Al detenerte, resume en tu última respuesta qué tareas terminaste y por qué paraste.

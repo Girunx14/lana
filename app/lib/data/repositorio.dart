@@ -54,6 +54,43 @@ class LanaRepositorio {
     return gasto.id;
   }
 
+  Future<Gasto?> gastoPorId(String id) {
+    return (db.select(db.gastos)
+          ..where((g) => g.id.equals(id) & g.deletedAt.isNull())
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<void> actualizarGasto({
+    required String id,
+    required int monto,
+    required String cuentaId,
+    String? categoriaId,
+    required DateTime fecha,
+    String? nota,
+  }) async {
+    if (monto <= 0) {
+      throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+
+    final existente = await gastoPorId(id);
+    if (existente == null) {
+      throw StateError('El gasto no existe o está borrado: $id');
+    }
+
+    final catId = categoriaId ?? await idCategoriaOtros();
+    await (db.update(db.gastos)..where((g) => g.id.equals(id))).write(
+      GastosCompanion(
+        monto: Value(monto),
+        cuentaId: Value(cuentaId),
+        categoriaId: Value(catId),
+        fecha: Value(fecha),
+        nota: Value(nota),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
   Future<void> borrarGasto(String id) async {
     final ahora = DateTime.now();
     await (db.update(db.gastos)..where((g) => g.id.equals(id))).write(

@@ -64,6 +64,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const GastoRapidoPantalla(),
       ),
       GoRoute(
+        path: '/gasto/:id',
+        builder: (context, state) =>
+            GastoRapidoPantalla(gastoId: state.pathParameters['id']),
+      ),
+      GoRoute(
         path: '/transferencia',
         builder: (context, state) => const TransferenciaPantalla(),
       ),

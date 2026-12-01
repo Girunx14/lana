@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
@@ -20,6 +21,9 @@ class LanaApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'lana',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('es', 'MX'),
+      supportedLocales: const [Locale('es', 'MX')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: temaClaro(),
       darkTheme: temaOscuro(),
       routerConfig: ref.watch(routerProvider),

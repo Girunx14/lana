@@ -15,7 +15,7 @@ Cosas que NO se tocan todavía, pero que hay que resolver antes de publicar.
 
 - [ ] Un vencimiento anterior que no se pagó no se vuelve a pedir en el reparto.
 - [ ] Lo que sobra del libre de un ingreso no se arrastra al siguiente.
-- [ ] Editar gastos y elegir otra fecha en el gasto rápido → tarea 015.
+- [x] Editar gastos y elegir otra fecha en el gasto rápido → tarea 015.
 - [ ] Los recordatorios solo se reprograman al abrir la app o al cambiar datos; si no la
       abres en más de 7 días se acaban los recordatorios diarios.
 

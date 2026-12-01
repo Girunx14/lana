@@ -38,6 +38,9 @@ class MovimientosPantalla extends ConsumerWidget {
             itemBuilder: (context, index) {
               final m = movimientos[index];
               return ListTile(
+                onTap: m.tipo == TipoMovimiento.gasto
+                    ? () => context.push('/gasto/${m.id}')
+                    : null,
                 title: Text(m.titulo),
                 subtitle: Text('${m.subtitulo} · ${fechaCorta(m.fecha)}'),
                 trailing: Row(

@@ -1072,7 +1072,14 @@ class LanaRepositorio {
       return cmp != 0 ? cmp : a.indice.compareTo(b.indice);
     });
 
-    return [for (final entry in items) entry.item];
+    final ultimo = await ultimoIngreso();
+    final diaUltimo = ultimo == null ? null : soloFecha(ultimo.fecha);
+
+    return [
+      for (final entry in items)
+        if (diaUltimo == null || entry.item.fecha.isAfter(diaUltimo))
+          entry.item,
+    ];
   }
 
   Future<List<AvisoCompromiso>> avisosCompromisos({

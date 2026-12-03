@@ -61,6 +61,7 @@ class LineaReparto {
     required this.vencimiento,
     required this.monto,
     this.faltante = 0,
+    this.extra = 0,
   });
 
   final String compromisoId;
@@ -68,13 +69,19 @@ class LineaReparto {
   final DateTime vencimiento;
   final int monto;
   final int faltante;
+  final int extra;
 }
 
 class PropuestaReparto {
-  const PropuestaReparto({required this.lineas, required this.libre});
+  const PropuestaReparto({
+    required this.lineas,
+    required this.libre,
+    this.fondo = 0,
+  });
 
   final List<LineaReparto> lineas;
   final int libre;
+  final int fondo;
 }
 
 class AjustesPlan {

@@ -435,6 +435,31 @@ class LanaRepositorio {
     return resultado;
   }
 
+  Future<PlanReparto?> _planReparto() async {
+    final ajustes = await ajustesPlan();
+    if (ajustes.paraVivir == 0) {
+      return null;
+    }
+
+    var faltaFondo = 0;
+    if (ajustes.cuentaFondoId != null && ajustes.metaFondo > 0) {
+      final saldo = await saldoCuenta(ajustes.cuentaFondoId!);
+      faltaFondo = _max(0, ajustes.metaFondo - _max(0, saldo));
+    }
+
+    final ordenadas = ordenarDeudas(await deudasPlan(), ajustes.estrategia);
+    final deudas = [
+      for (final d in ordenadas)
+        DeudaReparto(compromisoId: 'deuda:${d.id}', saldo: d.saldo),
+    ];
+
+    return PlanReparto(
+      paraVivir: ajustes.paraVivir,
+      faltaFondo: faltaFondo,
+      deudas: deudas,
+    );
+  }
+
   Future<Reparto> registrarIngreso({
     required int monto,
     required DateTime fecha,
@@ -444,11 +469,13 @@ class LanaRepositorio {
   }) async {
     final compromisos = await compromisosAl(fecha);
     final proximos = await proximosIngresos(desde: fecha);
+    final plan = await _planReparto();
     final reparto = repartirIngreso(
       monto: monto,
       fechaIngreso: fecha,
       proximosIngresos: proximos,
       compromisos: compromisos,
+      plan: plan,
     );
 
     final vencimientoPorId = {for (final c in compromisos) c.id: c.vencimiento};
@@ -495,6 +522,16 @@ class LanaRepositorio {
             ),
           );
         }
+      }
+
+      if (reparto.fondo > 0) {
+        filas.add(
+          AsignacionesCompanion.insert(
+            ingresoId: ingreso.id,
+            tipo: TipoAsignacion.fondo,
+            monto: reparto.fondo,
+          ),
+        );
       }
 
       filas.add(
@@ -1141,11 +1178,13 @@ class LanaRepositorio {
   }) async {
     final compromisos = await compromisosAl(fecha);
     final proximos = await proximosIngresos(desde: fecha);
+    final plan = await _planReparto();
     final reparto = repartirIngreso(
       monto: monto,
       fechaIngreso: fecha,
       proximosIngresos: proximos,
       compromisos: compromisos,
+      plan: plan,
     );
 
     final asignadoPorId = {
@@ -1186,6 +1225,7 @@ class LanaRepositorio {
           vencimiento: c.vencimiento,
           monto: asignado,
           faltante: faltantePorId[c.id] ?? 0,
+          extra: reparto.extras[c.id] ?? 0,
         ),
       ));
     }
@@ -1198,6 +1238,7 @@ class LanaRepositorio {
     return PropuestaReparto(
       lineas: [for (final item in items) item.linea],
       libre: reparto.libre,
+      fondo: reparto.fondo,
     );
   }
 
@@ -1208,15 +1249,19 @@ class LanaRepositorio {
     String? fuenteId,
     String? nota,
     required Map<String, int> asignaciones,
+    int fondo = 0,
   }) async {
     if (monto <= 0) {
       throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+    if (fondo < 0) {
+      throw ArgumentError.value(fondo, 'fondo', 'no puede ser negativo');
     }
 
     final compromisos = await compromisosAl(fecha);
     final vencimientoPorId = {for (final c in compromisos) c.id: c.vencimiento};
 
-    var suma = 0;
+    var suma = fondo;
     for (final entry in asignaciones.entries) {
       if (!vencimientoPorId.containsKey(entry.key)) {
         throw ArgumentError.value(
@@ -1282,6 +1327,16 @@ class LanaRepositorio {
             ),
           );
         }
+      }
+
+      if (fondo > 0) {
+        filas.add(
+          AsignacionesCompanion.insert(
+            ingresoId: ingreso.id,
+            tipo: TipoAsignacion.fondo,
+            monto: fondo,
+          ),
+        );
       }
 
       filas.add(

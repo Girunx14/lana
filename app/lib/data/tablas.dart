@@ -8,7 +8,7 @@ String nuevoId() => const Uuid().v4();
 
 enum TipoCuenta { efectivo, debito, tarjeta }
 
-enum TipoAsignacion { gastoFijo, deuda, libre }
+enum TipoAsignacion { gastoFijo, deuda, libre, fondo }
 
 mixin ColumnasBase on Table {
   TextColumn get id => text().clientDefault(nuevoId)();

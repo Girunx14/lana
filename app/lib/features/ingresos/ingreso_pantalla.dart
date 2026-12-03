@@ -19,6 +19,7 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
   final _montoController = TextEditingController();
   final _notaController = TextEditingController();
   final _lineaControllers = <String, TextEditingController>{};
+  TextEditingController? _fondoController;
 
   String? _cuentaId;
   String? _fuenteId;
@@ -37,6 +38,8 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
       c.dispose();
     }
     _lineaControllers.clear();
+    _fondoController?.dispose();
+    _fondoController = null;
   }
 
   @override
@@ -73,6 +76,11 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
           text: formatearCentavos(linea.monto),
         );
       }
+      if (propuesta.fondo > 0) {
+        _fondoController = TextEditingController(
+          text: formatearCentavos(propuesta.fondo),
+        );
+      }
       setState(() {
         _propuesta = propuesta;
         _montoConfirmado = centavos;
@@ -88,7 +96,7 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
     }
   }
 
-  Future<void> _guardar(Map<String, int> asignaciones) async {
+  Future<void> _guardar(Map<String, int> asignaciones, {int fondo = 0}) async {
     setState(() {
       _guardando = true;
     });
@@ -104,6 +112,7 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
             fuenteId: _fuenteId,
             nota: notaLimpia.isEmpty ? null : notaLimpia,
             asignaciones: asignaciones,
+            fondo: fondo,
           );
       refrescarDatos(ref);
       if (!mounted) return;
@@ -254,6 +263,20 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
             }
           }
 
+          var fondoValor = 0;
+          String? errorFondo;
+          if (_propuesta!.fondo > 0) {
+            final texto = _fondoController!.text.trim();
+            final valor = texto.isEmpty ? 0 : parsearPesos(texto);
+            if (valor == null) {
+              errorFondo = 'Monto inválido';
+              hayInvalido = true;
+            } else {
+              fondoValor = valor;
+              suma += valor;
+            }
+          }
+
           final libreCalculado = _montoConfirmado! - suma;
           final sePaso = !hayInvalido && libreCalculado < 0;
           final libreMostrar = libreCalculado < 0 ? 0 : libreCalculado;
@@ -280,8 +303,26 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
                         '${linea.nombre} · vence ${fechaCorta(linea.vencimiento)}',
                     helperText: linea.faltante > 0
                         ? 'Faltan ${formatearCentavos(linea.faltante)}'
-                        : null,
+                        : (linea.extra > 0
+                              ? 'Incluye ${formatearCentavos(linea.extra)} de pago extra'
+                              : null),
                     errorText: errores[linea.compromisoId],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_propuesta!.fondo > 0) ...[
+                TextField(
+                  key: const Key('asignacion-fondo'),
+                  controller: _fondoController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    labelText: 'Fondo de emergencia',
+                    errorText: errorFondo,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -306,7 +347,7 @@ class _IngresoPantallaState extends ConsumerState<IngresoPantalla> {
               FilledButton(
                 onPressed: (_guardando || hayInvalido || sePaso)
                     ? null
-                    : () => _guardar(asignaciones),
+                    : () => _guardar(asignaciones, fondo: fondoValor),
                 child: const Text('Guardar'),
               ),
             ],

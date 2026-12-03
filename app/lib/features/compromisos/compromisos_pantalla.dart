@@ -24,6 +24,19 @@ class CompromisosPantalla extends ConsumerWidget {
     return base;
   }
 
+  int _montoSugerido(ResumenCompromiso c) {
+    switch (c.tipo) {
+      case TipoCompromiso.gastoFijo:
+        return c.pendiente;
+      case TipoCompromiso.deuda:
+        return c.pendiente > c.apartado ? c.pendiente : c.apartado;
+      case TipoCompromiso.tarjeta:
+        if (c.apartado <= 0) return c.pendiente;
+        final minimo = c.pagoMinimo < c.pendiente ? c.pagoMinimo : c.pendiente;
+        return c.apartado > minimo ? c.apartado : minimo;
+    }
+  }
+
   Future<void> _pagar(
     BuildContext context,
     WidgetRef ref,
@@ -48,7 +61,7 @@ class CompromisosPantalla extends ConsumerWidget {
       context: context,
       builder: (_) => _DialogoPago(
         titulo: 'Pagar ${c.nombre}',
-        montoInicial: formatearCentavos(c.pendiente),
+        montoInicial: formatearCentavos(_montoSugerido(c)),
         cuentas: elegibles,
       ),
     );
@@ -89,7 +102,7 @@ class CompromisosPantalla extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (c.pendiente > 0)
+          if (_montoSugerido(c) > 0)
             TextButton(
               onPressed: () => _pagar(context, ref, c),
               child: const Text('Pagar'),

@@ -1,3 +1,4 @@
+import '../domain/plan_deudas.dart';
 import '../domain/reparto.dart';
 import 'database.dart';
 
@@ -74,4 +75,18 @@ class PropuestaReparto {
 
   final List<LineaReparto> lineas;
   final int libre;
+}
+
+class AjustesPlan {
+  const AjustesPlan({
+    this.estrategia = EstrategiaDeuda.avalancha,
+    this.paraVivir = 0,
+    this.metaFondo = 0,
+    this.cuentaFondoId,
+  });
+
+  final EstrategiaDeuda estrategia;
+  final int paraVivir;
+  final int metaFondo;
+  final String? cuentaFondoId;
 }

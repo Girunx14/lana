@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/fechas.dart';
 import '../domain/ingresos.dart';
 import '../domain/libre.dart';
+import '../domain/plan_deudas.dart';
 import '../domain/recordatorios.dart';
 import '../domain/reparto.dart';
 import 'database.dart';
@@ -1293,5 +1294,167 @@ class LanaRepositorio {
 
       await db.batch((b) => b.insertAll(db.asignaciones, filas));
     });
+  }
+
+  Future<AjustesPlan> ajustesPlan() async {
+    final fila =
+        await (db.select(db.ajustes)
+              ..where((a) => a.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+    if (fila == null) {
+      return const AjustesPlan();
+    }
+
+    var cuentaFondoId = fila.cuentaFondoId;
+    if (cuentaFondoId != null) {
+      final cuenta =
+          await (db.select(db.cuentas)
+                ..where(
+                  (c) => c.id.equals(cuentaFondoId!) & c.deletedAt.isNull(),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (cuenta == null) {
+        cuentaFondoId = null;
+      }
+    }
+
+    return AjustesPlan(
+      estrategia: fila.estrategia,
+      paraVivir: fila.paraVivir,
+      metaFondo: fila.metaFondo,
+      cuentaFondoId: cuentaFondoId,
+    );
+  }
+
+  Future<void> guardarAjustesPlan(AjustesPlan ajustes) async {
+    if (ajustes.paraVivir < 0) {
+      throw ArgumentError.value(
+        ajustes.paraVivir,
+        'paraVivir',
+        'no puede ser negativo',
+      );
+    }
+    if (ajustes.metaFondo < 0) {
+      throw ArgumentError.value(
+        ajustes.metaFondo,
+        'metaFondo',
+        'no puede ser negativo',
+      );
+    }
+    if (ajustes.metaFondo > 0 && ajustes.cuentaFondoId == null) {
+      throw ArgumentError.value(
+        ajustes.cuentaFondoId,
+        'cuentaFondoId',
+        'requerida cuando metaFondo > 0',
+      );
+    }
+    if (ajustes.cuentaFondoId != null) {
+      final cuenta =
+          await (db.select(db.cuentas)
+                ..where(
+                  (c) =>
+                      c.id.equals(ajustes.cuentaFondoId!) &
+                      c.deletedAt.isNull(),
+                )
+                ..limit(1))
+              .getSingleOrNull();
+      if (cuenta == null || cuenta.tipo == TipoCuenta.tarjeta) {
+        throw ArgumentError.value(
+          ajustes.cuentaFondoId,
+          'cuentaFondoId',
+          'debe ser una cuenta de efectivo o débito existente',
+        );
+      }
+    }
+
+    final existente =
+        await (db.select(db.ajustes)
+              ..where((a) => a.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+
+    if (existente == null) {
+      await db
+          .into(db.ajustes)
+          .insert(
+            AjustesCompanion.insert(
+              estrategia: Value(ajustes.estrategia),
+              paraVivir: Value(ajustes.paraVivir),
+              metaFondo: Value(ajustes.metaFondo),
+              cuentaFondoId: Value(ajustes.cuentaFondoId),
+            ),
+          );
+    } else {
+      await (db.update(
+        db.ajustes,
+      )..where((a) => a.id.equals(existente.id))).write(
+        AjustesCompanion(
+          estrategia: Value(ajustes.estrategia),
+          paraVivir: Value(ajustes.paraVivir),
+          metaFondo: Value(ajustes.metaFondo),
+          cuentaFondoId: Value(ajustes.cuentaFondoId),
+          updatedAt: Value(DateTime.now()),
+        ),
+      );
+    }
+  }
+
+  Future<void> guardarPrioridadDeuda(String deudaId, int? prioridad) async {
+    if (prioridad != null && prioridad < 1) {
+      throw ArgumentError.value(prioridad, 'prioridad', 'debe ser al menos 1');
+    }
+
+    final deuda =
+        await (db.select(db.deudas)
+              ..where((d) => d.id.equals(deudaId) & d.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+    if (deuda == null) {
+      throw StateError('La deuda no existe o está borrada: $deudaId');
+    }
+
+    await (db.update(db.deudas)..where((d) => d.id.equals(deudaId))).write(
+      DeudasCompanion(
+        prioridad: Value(prioridad),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<List<DeudaPlan>> deudasPlan() async {
+    final deudas =
+        await (db.select(db.deudas)
+              ..where((d) => d.deletedAt.isNull())
+              ..orderBy([(d) => OrderingTerm.asc(d.createdAt)]))
+            .get();
+
+    final resultado = <DeudaPlan>[];
+    for (final d in deudas) {
+      final saldo = await saldoDeuda(d.id);
+      if (saldo <= 0) continue;
+      resultado.add(
+        DeudaPlan(
+          id: d.id,
+          nombre: d.nombre,
+          saldo: saldo,
+          tasaAnualBp: d.tasaAnualBp,
+          pagoMinimo: d.pagoMinimo,
+          prioridad: d.prioridad,
+        ),
+      );
+    }
+    return resultado;
+  }
+
+  Future<ComparacionPlan> planDeDeudas({required int pagoMensual}) async {
+    final deudas = await deudasPlan();
+    final ajustes = await ajustesPlan();
+    return compararConMinimos(
+      deudas: deudas,
+      pagoMensual: pagoMensual,
+      estrategia: ajustes.estrategia,
+    );
   }
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import '../domain/ingresos.dart';
+import '../domain/plan_deudas.dart';
 
 String nuevoId() => const Uuid().v4();
 
@@ -41,6 +42,7 @@ class Deudas extends Table with ColumnasBase {
   IntColumn get diaLimite => integer()();
   IntColumn get diaCorte => integer().nullable()();
   TextColumn get cuentaId => text().nullable().references(Cuentas, #id)();
+  IntColumn get prioridad => integer().nullable()();
 }
 
 @DataClassName('GastoFijo')
@@ -108,4 +110,13 @@ class Transferencias extends Table with ColumnasBase {
   IntColumn get monto => integer().check(monto.isBiggerOrEqualValue(0))();
   DateTimeColumn get fecha => dateTime()();
   TextColumn get nota => text().nullable()();
+}
+
+@DataClassName('Ajuste')
+class Ajustes extends Table with ColumnasBase {
+  TextColumn get estrategia =>
+      textEnum<EstrategiaDeuda>().withDefault(const Constant('avalancha'))();
+  IntColumn get paraVivir => integer().withDefault(const Constant(0))();
+  IntColumn get metaFondo => integer().withDefault(const Constant(0))();
+  TextColumn get cuentaFondoId => text().nullable().references(Cuentas, #id)();
 }

@@ -49,6 +49,20 @@ seguir.
   eso; el dinero lo mueves tú con una transferencia.
 - **"Pagar" sugiere lo apartado** (mínimo más extra) en las deudas.
 
+### Mi plan (2026-12-03)
+
+- **El pago mensual para deudas lo calcula la app:** ingresos estimados del mes − gastos
+  fijos − lo de vivir de cada ingreso. Nunca es negativo.
+- **Ingresos por mes:** quincenal 2; mensual e irregular 1 (en los irregulares, el monto
+  estimado se toma como lo del mes). De un ingreso menor a "para vivir" se vive con lo que
+  llega.
+- **Si a una fuente le falta el monto estimado,** Mi plan lo pide ahí mismo.
+- **El mes 1 del plan es el mes actual.**
+- **La fecha de salida no descuenta el fondo de emergencia;** mientras falte, Mi plan avisa
+  que primero se junta.
+- **Editar una deuda:** el saldo que escribes es lo que debes hoy; la app ajusta el saldo
+  inicial para que cuadre con las compras y pagos ya registrados.
+
 ## Bloques
 
 | Tarea | Qué entrega |

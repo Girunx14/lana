@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/fechas.dart';
 import '../domain/ingresos.dart';
 import '../domain/libre.dart';
+import '../domain/pago_mensual.dart';
 import '../domain/plan_deudas.dart';
 import '../domain/recordatorios.dart';
 import '../domain/reparto.dart';
@@ -435,18 +436,21 @@ class LanaRepositorio {
     return resultado;
   }
 
+  Future<int> _faltaFondo(AjustesPlan ajustes) async {
+    if (ajustes.cuentaFondoId == null || ajustes.metaFondo <= 0) {
+      return 0;
+    }
+    final saldo = await saldoCuenta(ajustes.cuentaFondoId!);
+    return _max(0, ajustes.metaFondo - _max(0, saldo));
+  }
+
   Future<PlanReparto?> _planReparto() async {
     final ajustes = await ajustesPlan();
     if (ajustes.paraVivir == 0) {
       return null;
     }
 
-    var faltaFondo = 0;
-    if (ajustes.cuentaFondoId != null && ajustes.metaFondo > 0) {
-      final saldo = await saldoCuenta(ajustes.cuentaFondoId!);
-      faltaFondo = _max(0, ajustes.metaFondo - _max(0, saldo));
-    }
-
+    final faltaFondo = await _faltaFondo(ajustes);
     final ordenadas = ordenarDeudas(await deudasPlan(), ajustes.estrategia);
     final deudas = [
       for (final d in ordenadas)
@@ -1511,5 +1515,168 @@ class LanaRepositorio {
       pagoMensual: pagoMensual,
       estrategia: ajustes.estrategia,
     );
+  }
+
+  Future<MiPlan?> miPlan() async {
+    final ajustes = await ajustesPlan();
+    if (ajustes.paraVivir == 0) {
+      return null;
+    }
+
+    final listaFuentes = await fuentes();
+    final fuentesSinMonto = [
+      for (final f in listaFuentes)
+        if (f.montoEstimado == 0) f,
+    ];
+    final ingresos = [
+      for (final f in listaFuentes)
+        IngresoEstimado(frecuencia: f.frecuencia, monto: f.montoEstimado),
+    ];
+
+    final listaGastosFijos = await (db.select(
+      db.gastosFijos,
+    )..where((g) => g.deletedAt.isNull())).get();
+    final totalGastosFijos = listaGastosFijos.fold<int>(
+      0,
+      (s, g) => s + g.monto,
+    );
+
+    final pagoMensual = pagoMensualParaDeudas(
+      ingresos: ingresos,
+      gastosFijos: totalGastosFijos,
+      paraVivir: ajustes.paraVivir,
+    );
+
+    final deudasOrdenadas = ordenarDeudas(
+      await deudasPlan(),
+      ajustes.estrategia,
+    );
+    final comparacion = compararConMinimos(
+      deudas: deudasOrdenadas,
+      pagoMensual: pagoMensual,
+      estrategia: ajustes.estrategia,
+    );
+    final faltaFondo = await _faltaFondo(ajustes);
+
+    return MiPlan(
+      deudas: deudasOrdenadas,
+      pagoMensual: pagoMensual,
+      comparacion: comparacion,
+      fuentesSinMonto: fuentesSinMonto,
+      faltaFondo: faltaFondo,
+    );
+  }
+
+  Future<void> actualizarMontoFuente(String id, int monto) async {
+    if (monto <= 0) {
+      throw ArgumentError.value(monto, 'monto', 'debe ser mayor a 0');
+    }
+
+    final fuente =
+        await (db.select(db.fuentesIngreso)
+              ..where((f) => f.id.equals(id) & f.deletedAt.isNull())
+              ..limit(1))
+            .getSingleOrNull();
+    if (fuente == null) {
+      throw StateError('La fuente no existe o está borrada: $id');
+    }
+
+    await (db.update(db.fuentesIngreso)..where((f) => f.id.equals(id))).write(
+      FuentesIngresoCompanion(
+        montoEstimado: Value(monto),
+        updatedAt: Value(DateTime.now()),
+      ),
+    );
+  }
+
+  Future<Deuda?> deudaPorId(String id) {
+    return (db.select(db.deudas)
+          ..where((d) => d.id.equals(id) & d.deletedAt.isNull())
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Future<void> actualizarDeuda({
+    required String id,
+    required String nombre,
+    required int saldoActual,
+    required int pagoMinimo,
+    required int tasaAnualBp,
+    required int diaLimite,
+    int? diaCorte,
+    int? prioridad,
+  }) async {
+    final deuda = await deudaPorId(id);
+    if (deuda == null) {
+      throw StateError('La deuda no existe o está borrada: $id');
+    }
+
+    final limpio = nombre.trim();
+    if (limpio.isEmpty) {
+      throw ArgumentError.value(nombre, 'nombre', 'no puede estar vacío');
+    }
+    if (saldoActual < 0) {
+      throw ArgumentError.value(
+        saldoActual,
+        'saldoActual',
+        'no puede ser negativo',
+      );
+    }
+    if (pagoMinimo < 0) {
+      throw ArgumentError.value(
+        pagoMinimo,
+        'pagoMinimo',
+        'no puede ser negativo',
+      );
+    }
+    if (deuda.cuentaId == null && pagoMinimo == 0) {
+      throw ArgumentError.value(
+        pagoMinimo,
+        'pagoMinimo',
+        'debe ser mayor a 0 en un préstamo',
+      );
+    }
+    if (tasaAnualBp < 0) {
+      throw ArgumentError.value(
+        tasaAnualBp,
+        'tasaAnualBp',
+        'no puede ser negativa',
+      );
+    }
+    if (diaLimite < 1 || diaLimite > 31) {
+      throw ArgumentError.value(diaLimite, 'diaLimite', 'debe ser de 1 a 31');
+    }
+    if (diaCorte != null && (diaCorte < 1 || diaCorte > 31)) {
+      throw ArgumentError.value(diaCorte, 'diaCorte', 'debe ser de 1 a 31');
+    }
+    if (prioridad != null && prioridad < 1) {
+      throw ArgumentError.value(prioridad, 'prioridad', 'debe ser al menos 1');
+    }
+
+    final saldoHoy = await saldoDeuda(id);
+    final nuevoSaldoInicial = deuda.saldoInicial + (saldoActual - saldoHoy);
+    final ahora = DateTime.now();
+
+    await db.transaction(() async {
+      await (db.update(db.deudas)..where((d) => d.id.equals(id))).write(
+        DeudasCompanion(
+          nombre: Value(limpio),
+          saldoInicial: Value(nuevoSaldoInicial),
+          pagoMinimo: Value(pagoMinimo),
+          tasaAnualBp: Value(tasaAnualBp),
+          diaLimite: Value(diaLimite),
+          diaCorte: Value(diaCorte),
+          prioridad: Value(prioridad),
+          updatedAt: Value(ahora),
+        ),
+      );
+      if (deuda.cuentaId != null) {
+        await (db.update(
+          db.cuentas,
+        )..where((c) => c.id.equals(deuda.cuentaId!))).write(
+          CuentasCompanion(nombre: Value(limpio), updatedAt: Value(ahora)),
+        );
+      }
+    });
   }
 }

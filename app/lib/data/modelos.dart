@@ -97,3 +97,19 @@ class AjustesPlan {
   final int metaFondo;
   final String? cuentaFondoId;
 }
+
+class MiPlan {
+  const MiPlan({
+    required this.deudas,
+    required this.pagoMensual,
+    required this.comparacion,
+    required this.fuentesSinMonto,
+    required this.faltaFondo,
+  });
+
+  final List<DeudaPlan> deudas;
+  final int pagoMensual;
+  final ComparacionPlan comparacion;
+  final List<FuenteIngreso> fuentesSinMonto;
+  final int faltaFondo;
+}

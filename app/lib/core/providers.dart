@@ -57,6 +57,10 @@ final fuentesProvider = FutureProvider<List<FuenteIngreso>>((ref) {
   return ref.watch(repositorioProvider).fuentes();
 });
 
+final miPlanProvider = FutureProvider<MiPlan?>((ref) {
+  return ref.watch(repositorioProvider).miPlan();
+});
+
 final notificadorProvider = Provider<Notificador>((ref) {
   return NotificadorLocal();
 });
@@ -83,5 +87,6 @@ void refrescarDatos(WidgetRef ref) {
   ref.invalidate(resumenCuentasProvider);
   ref.invalidate(compromisosProvider);
   ref.invalidate(fuentesProvider);
+  ref.invalidate(miPlanProvider);
   ref.invalidate(recordatoriosProvider);
 }

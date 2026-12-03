@@ -15,6 +15,9 @@ import '../features/ingresos/nueva_fuente_pantalla.dart';
 import '../features/inicio/inicio_pantalla.dart';
 import '../features/movimientos/movimientos_pantalla.dart';
 import '../features/movimientos/transferencia_pantalla.dart';
+import '../features/plan/ajustes_plan_pantalla.dart';
+import '../features/plan/editar_deuda_pantalla.dart';
+import '../features/plan/mi_plan_pantalla.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -105,6 +108,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/bienvenida',
         builder: (context, state) => const AsistentePantalla(),
+      ),
+      GoRoute(
+        path: '/plan',
+        builder: (context, state) => const MiPlanPantalla(),
+      ),
+      GoRoute(
+        path: '/plan/ajustes',
+        builder: (context, state) => const AjustesPlanPantalla(),
+      ),
+      GoRoute(
+        path: '/deudas/:id',
+        builder: (context, state) =>
+            EditarDeudaPantalla(deudaId: state.pathParameters['id']!),
       ),
     ],
   );

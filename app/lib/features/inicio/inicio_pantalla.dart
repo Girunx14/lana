@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/providers.dart';
 import '../../domain/dinero.dart';
+import '../../domain/pago_mensual.dart';
+import '../comun/formato.dart';
 
 class InicioPantalla extends ConsumerWidget {
   const InicioPantalla({super.key});
@@ -12,8 +14,11 @@ class InicioPantalla extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cuentasAsync = ref.watch(cuentasProvider);
     final numeroAsync = ref.watch(numeroPrincipalProvider);
+    final miPlanAsync = ref.watch(miPlanProvider);
+    final hoy = ref.watch(relojProvider)();
     final theme = Theme.of(context);
     final sinCuentas = cuentasAsync.asData?.value.isEmpty ?? false;
+    final mesesPlan = miPlanAsync.asData?.value?.comparacion.plan.meses;
 
     return Scaffold(
       appBar: AppBar(
@@ -136,6 +141,20 @@ class InicioPantalla extends ConsumerWidget {
                         ),
                       ),
                     ),
+                    if (mesesPlan != null && mesesPlan > 0) ...[
+                      const SizedBox(height: 12),
+                      Card(
+                        child: ListTile(
+                          leading: const Icon(Icons.route_outlined),
+                          title: Text(
+                            'Libre de deudas en ${mesAnio(mesDelPlan(hoy, mesesPlan))}',
+                            key: const Key('libreDeDeudas'),
+                          ),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.push('/plan'),
+                        ),
+                      ),
+                    ],
                   ],
                 );
               },

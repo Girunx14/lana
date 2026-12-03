@@ -99,6 +99,9 @@ class CompromisosPantalla extends ConsumerWidget {
     return ListTile(
       title: Text(c.nombre),
       subtitle: Text(_subtitulo(c)),
+      onTap: c.tipo != TipoCompromiso.gastoFijo
+          ? () => context.push('/deudas/${c.id}')
+          : null,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -127,6 +130,11 @@ class CompromisosPantalla extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Compromisos'),
         actions: [
+          IconButton(
+            tooltip: 'Mi plan',
+            icon: const Icon(Icons.route_outlined),
+            onPressed: () => context.push('/plan'),
+          ),
           IconButton(
             tooltip: 'Agregar gasto fijo',
             icon: const Icon(Icons.repeat),

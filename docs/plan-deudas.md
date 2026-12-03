@@ -35,6 +35,20 @@ seguir.
 - **Después (no en este bloque):** meses sin intereses (MSI), pago mínimo variable de
   tarjetas y sugerir el monto para vivir a partir de tus gastos.
 
+### Reparto con plan (2026-12-03)
+
+- **El plan se activa con "para vivir" mayor a 0.** Mientras sea 0, el reparto es el de
+  siempre (tarjetas completas incluidas).
+- **De las tarjetas solo es obligatorio el mínimo.** El resto del saldo compite por el
+  pago extra como cualquier deuda.
+- **Orden:** mínimos y gastos fijos que vencen antes del siguiente ingreso → la parte
+  proporcional de lo que vence después → vivir → fondo → extra a la deuda número 1.
+- **Si la deuda número 1 se cubre, el extra sigue con la siguiente.** Lo que sobre después
+  de todas las deudas es libre.
+- **El fondo se mide con el saldo de su cuenta.** Conviene que sea una cuenta solo para
+  eso; el dinero lo mueves tú con una transferencia.
+- **"Pagar" sugiere lo apartado** (mínimo más extra) en las deudas.
+
 ## Bloques
 
 | Tarea | Qué entrega |

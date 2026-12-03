@@ -39,6 +39,7 @@ void main() {
     expect(
       [for (final f in filas) f.read<String>('name')],
       [
+        'ajustes',
         'asignaciones',
         'categorias',
         'cuentas',

@@ -63,6 +63,15 @@ seguir.
 - **Editar una deuda:** el saldo que escribes es lo que debes hoy; la app ajusta el saldo
   inicial para que cuadre con las compras y pagos ya registrados.
 
+### Avisos de deudas (2026-12-04)
+
+- **Corte:** aviso a las 9:00 del siguiente día de corte de cada tarjeta, tenga saldo o no.
+  Los préstamos no avisan.
+- **Liquidar:** al pagar desde Compromisos y dejar la deuda en 0, la app te felicita con un
+  diálogo. No es una notificación del sistema: en ese momento ya estás en la app y, al
+  reprogramar los recordatorios, se borraría.
+- Pagar completa una tarjeta también cuenta como liquidarla.
+
 ## Bloques
 
 | Tarea | Qué entrega |

@@ -1176,6 +1176,31 @@ class LanaRepositorio {
     ];
   }
 
+  Future<List<AvisoCorte>> cortesTarjetas({required DateTime hoy}) async {
+    final base = soloFecha(hoy);
+    final diaAnterior = DateTime(base.year, base.month, base.day - 1);
+    final tarjetas =
+        await (db.select(db.deudas)
+              ..where(
+                (d) =>
+                    d.deletedAt.isNull() &
+                    d.cuentaId.isNotNull() &
+                    d.diaCorte.isNotNull(),
+              )
+              ..orderBy([(d) => OrderingTerm.asc(d.createdAt)]))
+            .get();
+
+    final cortes = [
+      for (final t in tarjetas)
+        AvisoCorte(
+          nombre: t.nombre,
+          fecha: siguienteMensual(diaAnterior, t.diaCorte!),
+        ),
+    ];
+    cortes.sort((a, b) => a.fecha.compareTo(b.fecha));
+    return cortes;
+  }
+
   Future<PropuestaReparto> proponerReparto({
     required int monto,
     required DateTime fecha,

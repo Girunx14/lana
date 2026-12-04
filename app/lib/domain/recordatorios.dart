@@ -22,6 +22,13 @@ class IngresoEsperado {
   final DateTime fecha;
 }
 
+class AvisoCorte {
+  const AvisoCorte({required this.nombre, required this.fecha});
+
+  final String nombre;
+  final DateTime fecha;
+}
+
 class Recordatorio {
   const Recordatorio({
     required this.id,
@@ -40,6 +47,7 @@ List<Recordatorio> planearRecordatorios({
   required DateTime ahora,
   required List<AvisoCompromiso> compromisos,
   required List<IngresoEsperado> ingresos,
+  List<AvisoCorte> cortes = const [],
   int diasDiario = 7,
   int maximo = 60,
 }) {
@@ -75,6 +83,15 @@ List<Recordatorio> planearRecordatorios({
       DateTime(v.year, v.month, v.day, horaAvisoManana),
       'Vence hoy: ${c.nombre}',
       cuerpo,
+    );
+  }
+
+  for (final c in cortes) {
+    final f = c.fecha;
+    agregar(
+      DateTime(f.year, f.month, f.day, horaAvisoManana),
+      'Hoy es el corte de ${c.nombre}',
+      'Lo que compres desde mañana entra en el siguiente corte.',
     );
   }
 

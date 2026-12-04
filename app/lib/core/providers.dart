@@ -72,10 +72,12 @@ final recordatoriosProvider = FutureProvider<List<Recordatorio>>((ref) async {
   final ahora = ref.watch(relojProvider)();
   final compromisos = await repositorio.avisosCompromisos(hoy: ahora);
   final ingresos = await repositorio.ingresosEsperados(hoy: ahora);
+  final cortes = await repositorio.cortesTarjetas(hoy: ahora);
   return planearRecordatorios(
     ahora: ahora,
     compromisos: compromisos,
     ingresos: ingresos,
+    cortes: cortes,
   );
 });
 

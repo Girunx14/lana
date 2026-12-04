@@ -67,16 +67,34 @@ class CompromisosPantalla extends ConsumerWidget {
     );
     if (resultado == null) return;
 
-    await ref
-        .read(repositorioProvider)
-        .registrarGasto(
-          monto: resultado.monto,
-          cuentaId: resultado.cuentaId,
-          fecha: ref.read(relojProvider)(),
-          gastoFijoId: c.tipo == TipoCompromiso.gastoFijo ? c.id : null,
-          deudaId: c.tipo != TipoCompromiso.gastoFijo ? c.id : null,
-        );
+    final repo = ref.read(repositorioProvider);
+    await repo.registrarGasto(
+      monto: resultado.monto,
+      cuentaId: resultado.cuentaId,
+      fecha: ref.read(relojProvider)(),
+      gastoFijoId: c.tipo == TipoCompromiso.gastoFijo ? c.id : null,
+      deudaId: c.tipo != TipoCompromiso.gastoFijo ? c.id : null,
+    );
     refrescarDatos(ref);
+
+    if (c.tipo != TipoCompromiso.gastoFijo) {
+      final saldo = await repo.saldoDeuda(c.id);
+      if (saldo <= 0 && context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text('¡Liquidaste ${c.nombre}!'),
+            content: const Text('Ya no debes nada de esta deuda.'),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Listo'),
+              ),
+            ],
+          ),
+        );
+      }
+    }
   }
 
   Future<void> _borrar(
